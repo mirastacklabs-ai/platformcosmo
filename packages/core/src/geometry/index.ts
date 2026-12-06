@@ -41,3 +41,5 @@ export type {
 } from "./parts.js";
 export { applyMatrix, billboardRect, decalPlacement } from "./decals.js";
 export type { BillboardPlacement, DecalPlacement, Fit, Matrix } from "./decals.js";
+export { LIGHT, facingTone, faceFrame, facePoint, faceToneOf } from "./faces.js";
+export type { FaceFrame, FourTone } from "./faces.js";
