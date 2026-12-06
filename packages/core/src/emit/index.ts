@@ -496,6 +496,11 @@ export const emit: EmitFn = (
     if (model.darkTheme) {
       const darkVars = themeVars(model.darkTheme);
       const diff = varDiff(rootVars, hw ? darkVars : dropHardwareVars(darkVars));
+      // A dark theme without `hardware` must not keep the main theme's tones: `initial` is the
+      // guaranteed-invalid value, so each `var(--pc-hardware-x, fallback)` takes its fallback.
+      if (hw)
+        for (const k of rootVars.keys())
+          if (k.startsWith("--pc-hardware-") && !darkVars.has(k)) diff.set(k, "initial");
       if (diff.size > 0) {
         css.push(`@media (prefers-color-scheme:dark){#${ids.root()}{${declarations(diff)}}}`);
       }

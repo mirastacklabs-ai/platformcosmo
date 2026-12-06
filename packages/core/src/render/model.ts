@@ -12,6 +12,7 @@ import type {
   SceneEdge,
   SceneGraph,
   SceneObject,
+  ScenePart,
   SvgNode,
   ThemeTokens,
   Vec2,
@@ -28,7 +29,10 @@ import { h } from "../emit/xml.js";
 import {
   boundsOfPoints,
   createProjection,
+  bevelPath,
+  faceToneOf,
   faceToPath,
+  featurePaths,
   fmt,
   primitiveFaces,
   primitiveSilhouette,
@@ -219,6 +223,42 @@ export function nudgeLabel(box: Rect, placed: readonly Rect[]): { dy: number; co
     if (!placed.some((q) => rectsOverlap(cand, q))) return { dy: k * step, collided: false };
   }
   return { dy: 0, collided: true };
+}
+
+/**
+ * A hardware part: four-tone faces without ids, the bevel band, then the feature paths in
+ * order. Consecutive paths with the same role, line flag and fade merge into one element.
+ */
+function hardwareNodes(
+  part: ScenePart,
+  projection: ReturnType<typeof createProjection>,
+  P: string,
+  ledClass: string,
+): SvgNode[] {
+  const out: SvgNode[] = primitiveFaces(part.primitive, part.box, projection).map((f) =>
+    h("path", {
+      class: `${P}-hface ${P}-h-${part.material}-${faceToneOf(f.face)}`,
+      d: faceToPath(f),
+    }),
+  );
+  if (part.bevel !== undefined && part.bevel > 0) {
+    out.push(h("path", { class: `${P}-hf-bevel`, d: bevelPath(part.box, part.bevel, projection) }));
+  }
+  const runs: { cls: string; d: string[] }[] = [];
+  let last = "";
+  for (const f of part.features ?? []) {
+    for (const fp of featurePaths(part.box, f, projection)) {
+      const key = `${fp.role}|${fp.line}|${fp.fade === true}`;
+      const cls = [`${P}-${fp.line ? "hl" : "hf"}-${fp.role}`];
+      if (fp.fade) cls.push(`${P}-hl-fade`);
+      if (fp.role === "led" && !fp.line) cls.push(ledClass);
+      if (key === last) runs[runs.length - 1]!.d.push(fp.d);
+      else runs.push({ cls: cls.join(" "), d: [fp.d] });
+      last = key;
+    }
+  }
+  for (const r of runs) out.push(h("path", { class: r.cls, d: r.d.join(" ") }));
+  return out;
 }
 
 export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
@@ -450,13 +490,15 @@ export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
     const faceNodes: SvgNode[] = [];
     if (o.parts && o.parts.length > 0) {
       for (const part of o.parts) {
-        const kids = primitiveFaces(part.primitive, part.box, projection).map((f) =>
-          h("path", {
-            id: ids.face(o.id, f.face, part.id),
-            class: `${P}-face ${P}-p-${part.tone}-${f.face}${part.tone === "led" ? ` ${ids.ledClass()}` : ""}`,
-            d: faceToPath(f),
-          }),
-        );
+        const kids: SvgNode[] = part.material
+          ? hardwareNodes(part, projection, P, ids.ledClass())
+          : primitiveFaces(part.primitive, part.box, projection).map((f) =>
+              h("path", {
+                id: ids.face(o.id, f.face, part.id),
+                class: `${P}-face ${P}-p-${part.tone}-${f.face}${part.tone === "led" ? ` ${ids.ledClass()}` : ""}`,
+                d: faceToPath(f),
+              }),
+            );
         faceNodes.push(
           part.state && part.state !== o.state
             ? h("g", { class: ids.stateClass(part.state) }, ...kids)

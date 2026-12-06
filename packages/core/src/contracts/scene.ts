@@ -19,6 +19,7 @@ import type { SpecFlowKind, SpecNodeType, SpecState } from "../schema/types.gen.
 import type { SceneAssemblies } from "./assembly.js";
 import type { Diagnostic } from "./diagnostics.js";
 import type { Box3, PrimitiveKind, Vec3 } from "./geometry.js";
+import type { FaceFeature, HardwareMaterial } from "./hardware.js";
 
 /** Theme palette bucket for a node (PLAN §8 semantic type families, plus DC). */
 export type NodeCategory =
@@ -59,6 +60,14 @@ export interface ScenePart {
   readonly tone: PartTone;
   readonly state?: ObjectState;
   readonly label?: string;
+  /** Hardware material: the part is drawn with four material tones instead of `tone`. */
+  readonly material?: HardwareMaterial;
+  /** Edge bevel in tiles; drawn only on a part with `material`. */
+  readonly bevel?: number;
+  /** Face details, drawn in order on top of the part; only on a part with `material`. */
+  readonly features?: readonly FaceFeature[];
+  /** Part group the builder came from. */
+  readonly group?: string;
 }
 
 /** A drawable solid: a spec node, a DC rack/equipment, or a DC slot device. */
