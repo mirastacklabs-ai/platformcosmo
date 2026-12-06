@@ -8,6 +8,12 @@ updates:
       # Types track the oldest supported runtime (engines: node >=22.12), so code cannot use newer APIs.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+    groups:
+      # One PR per week for dev tooling: separate PRs that each edit pnpm-lock.yaml can merge into a
+      # broken lockfile (duplicated keys) when merged back to back.
+      dev-dependencies:
+        dependency-type: development
+        update-types: ["minor", "patch"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
