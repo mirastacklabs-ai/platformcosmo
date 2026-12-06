@@ -48,6 +48,15 @@ describe("derived hardware tokens", () => {
     expect(validateTheme(old).diagnostics).toEqual([]);
   });
 
+  it("a partial hardware block is rejected", () => {
+    const t = structuredClone(themeRegistry.get("light")!) as Mutable<ThemeTokens>;
+    delete (t.hardware as { slot?: unknown }).slot;
+    expect(validateTheme(t).diagnostics[0]).toMatchObject({
+      code: "theme/missing-key",
+      path: "/hardware/slot",
+    });
+  });
+
   it("hardware is validated when present", () => {
     const t = structuredClone(themeRegistry.get("light")!) as Mutable<ThemeTokens>;
     t.hardware!.chassis.top = "url(x)";
