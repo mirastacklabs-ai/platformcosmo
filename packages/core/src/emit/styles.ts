@@ -67,6 +67,20 @@ export function varDiff(
   return out;
 }
 
+/** Hardware class tokens (`<prefix>-h-`, `-hf-`, `-hl-`) drawn in the output. */
+export function usesHardware(prefix: string, used: ReadonlySet<string>): boolean {
+  const starts = [`${prefix}-h-`, `${prefix}-hf-`, `${prefix}-hl-`];
+  for (const c of used) if (starts.some((s) => c.startsWith(s))) return true;
+  return false;
+}
+
+/** The vars without the hardware block (it is only emitted when hardware is drawn). */
+export function dropHardwareVars(vars: ReadonlyMap<string, string>): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const [k, v] of vars) if (!k.startsWith("--pc-hardware-")) out.set(k, v);
+  return out;
+}
+
 /**
  * Replace `var(--pc-x)` (whitespace allowed, optional fallback `var(--pc-x, fb)`) with literal
  * values (raster target). An unknown variable uses its fallback, or throws without one.

@@ -21,10 +21,12 @@ import {
 import {
   classRules,
   declarations,
+  dropHardwareVars,
   inlineVars,
   stateRules,
   stripAtRules,
   themeVars,
+  usesHardware,
   varDiff,
 } from "./styles.js";
 import { boardsOf } from "../render/boards/types.js";
@@ -488,9 +490,12 @@ export const emit: EmitFn = (
   const rootRule = (v: ReadonlyMap<string, string>) =>
     `#${ids.root()}{${declarations(v)};font-family:${rootFamily};font-weight:var(--pc-font-weightRegular);text-rendering:geometricPrecision}`;
   if (!raster) {
-    css.push(rootRule(vars));
+    const hw = usesHardware(prefix, used);
+    const rootVars = hw ? vars : dropHardwareVars(vars);
+    css.push(rootRule(rootVars));
     if (model.darkTheme) {
-      const diff = varDiff(vars, themeVars(model.darkTheme));
+      const darkVars = themeVars(model.darkTheme);
+      const diff = varDiff(rootVars, hw ? darkVars : dropHardwareVars(darkVars));
       if (diff.size > 0) {
         css.push(`@media (prefers-color-scheme:dark){#${ids.root()}{${declarations(diff)}}}`);
       }
