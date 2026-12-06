@@ -5,8 +5,9 @@ import { themeNames, themeRegistry, validateTheme } from "../src/index.js";
 
 /** Shallow copy minus `hardware`: pins that pre-existing token values never move. */
 const withoutHardware = (t: ThemeTokens): Omit<ThemeTokens, "hardware"> => {
-  const { hardware: _h, ...rest } = t;
-  return rest;
+  const rest: { hardware?: unknown } = { ...t };
+  delete rest.hardware;
+  return rest as Omit<ThemeTokens, "hardware">;
 };
 
 const all = themeNames.map((n) => themeRegistry.get(n)!);

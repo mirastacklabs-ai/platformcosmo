@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import type { ThemeTokens } from "@platformcosmo/core";
 import { contrastRatio, parseColor } from "../src/color.js";
 import { themeNames, themeRegistry, validateTheme } from "../src/index.js";
+
+type Mutable<T> = { -readonly [K in keyof T]: Mutable<T[K]> };
 
 const ratio = (a: string, b: string): number => contrastRatio(parseColor(a)!, parseColor(b)!);
 
@@ -40,13 +43,14 @@ describe("derived hardware tokens", () => {
   );
 
   it("a theme file without hardware still validates (pre-1.3.0 custom themes)", () => {
-    const { hardware: _h, ...old } = structuredClone(themeRegistry.get("light")!);
+    const old: { hardware?: unknown } = structuredClone(themeRegistry.get("light")!);
+    delete old.hardware;
     expect(validateTheme(old).diagnostics).toEqual([]);
   });
 
   it("hardware is validated when present", () => {
-    const t = structuredClone(themeRegistry.get("light")!) as any;
-    t.hardware.chassis.top = "url(x)";
+    const t = structuredClone(themeRegistry.get("light")!) as Mutable<ThemeTokens>;
+    t.hardware!.chassis.top = "url(x)";
     expect(validateTheme(t).diagnostics[0]).toMatchObject({
       code: "theme/invalid-color",
       path: "/hardware/chassis/top",
