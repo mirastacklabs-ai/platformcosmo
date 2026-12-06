@@ -779,6 +779,48 @@ Content: **near**: ears with screws, 2.5-inch bays in `k.u` rows (`shareKey: "se
 - [ ] **Step 4: Run.** `scripts/pc exec vitest run packages/dc-pack/test/models-equipment.test.ts packages/cli/test/budgets.test.ts` — Expected: PASS.
 - [ ] **Step 5: Commit.** `git add packages/dc-pack/src/models/equipment.ts packages/dc-pack/src/models/index.ts packages/dc-pack/test/models-equipment.test.ts packages/dc-pack/test/__snapshots__/models-equipment.test.ts.snap` plus any regenerated gallery file and golden by name; `git commit -s -m "feat(dc-pack): detailed equipment models"`
 
+### Task 24a: Rack frame model (owner addition, 2026-12-06)
+
+**Files:**
+
+- Create: `packages/dc-pack/src/models/rack.ts`; Modify: `models/index.ts`
+- Modify: `packages/dc-pack/src/components/rack.ts` (`rackDef.build`, from line 53: draw the frame through the model when `hardwareModels` is present; `RACK_*` constants unchanged)
+- Modify: `packages/core/src/geometry/craft.ts` (`craftLint` gains `opts`)
+- Test: `packages/dc-pack/test/models-rack.test.ts` (create; snapshots)
+- Regenerate: `dc-hall` and `hall-to-heatsink` gallery files and goldens
+
+**Interfaces:**
+
+- Consumes: `ModelKit`, `RackParams` (`readRackParams`), `rackHeightMm`, `RACK_WIDTH_MM`, `RACK_DEPTH_MM`, `RACK_BASE_MM`, `RACK_TOP_MM`, `RACK_FRONT_INSET_MM`.
+- Produces:
+  - `rackFrameModel(k: ModelKit, lod: DetailLod, p: RackParams): void`
+  - `craftLint(parts, lod, opts?: { subject?: "one" | "none" })`. The default is `"one"` (Task 9's rule). With `"none"`, the rule becomes "no `material: "subject"` part", because a frame never takes the lit accent: the devices in it do.
+
+Content:
+
+- **far:** four posts (`material: "chassis"`, bevel), a top cap with a `slots` vent field, the plinth with 4 levelling feet (short cylinders), and side panels as `inset` on the visible sides.
+- **near:** everything in far, plus:
+  - each visible post face carries square mounting holes, as `slots` with `cols: 1` and `rows: u × 3`, and a `ticks` strip with a minor tick per U and a major every 5 U;
+  - a vertical cable manager (`inset` with `slots` fingers) on the front-right post;
+  - top-cap cable-entry `port`s.
+- Posts and the cable manager use `shareKey: "rack.<lod>.post-<u>"` and `"rack.<lod>.manager-<u>"` so identical racks share defs.
+- Turned racks (mirrored rows, D86) draw through the kit's half turn.
+- The rack stays one static depth item (D77).
+
+- [ ] **Step 1: Write failing tests** in `models-rack.test.ts`. For each of u 42, 45 and 48:
+  - near post holes number `u × 3` per visible post face;
+  - ticks give a minor per U and a major every 5 U;
+  - `craftLint(parts, lod, { subject: "none" })` is `[]` at far and near, and a subject part fails it;
+  - top-level parts are disjoint and inside the rack box;
+  - `summarize(parts)` snapshot per LOD;
+  - a turned build passes the same checks;
+  - two racks of the same `u` in one hall share one def per post;
+  - `dc-hall` stays ≤ `DC_HALL_BASELINE * 1.05` and < 300 KB.
+- [ ] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/dc-pack/test/models-rack.test.ts packages/cli/test/budgets.test.ts`. Expected: FAIL.
+- [ ] **Step 3: Implement.** Regenerate with `scripts/pc exec node packages/cli/scripts/gen-gallery.mjs --only dc-hall,hall-to-heatsink` and `VISUAL_ONLY=examples/dc-hall,examples/hall-to-heatsink VISUAL_UPDATE=1 scripts/pc run visual`. Review both PNGs by eye: racks must read as real racks, not bare frames.
+- [ ] **Step 4: Run.** Same command. Expected: PASS.
+- [ ] **Step 5: Commit.** `git add packages/dc-pack/src/models/rack.ts packages/dc-pack/src/models/index.ts packages/dc-pack/src/components/rack.ts packages/core/src/geometry/craft.ts packages/dc-pack/test/models-rack.test.ts packages/dc-pack/test/__snapshots__/models-rack.test.ts.snap`, plus the regenerated gallery files and goldens by name, then `git commit -s -m "feat(dc-pack): detailed rack frame model"`.
+
 ### PR4 gate
 
 - [ ] Bundle plugin and commit; `scripts/pc run ci`, `scripts/pc run check:gallery`, `scripts/pc run visual` — Expected: PASS; only the examples and templates named in Tasks 17–24 changed (`git diff --stat main -- examples/gallery tests/visual/golden`).

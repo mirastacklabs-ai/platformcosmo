@@ -156,14 +156,15 @@ given level of detail (LOD). The models live in `dc-pack`, next to today's `devi
 `hw:` shapes from `parts-base` for internals. Architecture nodes and DC slots call the same builder, so
 a `gpu` node in a diagram and a `gpu-node` in a rack are the same machine.
 
-| Spec type (architecture)                | DC slot type                                                | Model                                                                               |
-| --------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `server` **without an explicit `icon`** | `server-1u/2u/4u`                                           | rack server: bezel, drive bays, ears, vents, PSUs at the rear                       |
-| `gpu`, `inference-server`               | `gpu-node`                                                  | 8-GPU node: drive bays, fan wall, 8 GPU modules with fin blocks, switch chips, PSUs |
-| `switch` (new)                          | `switch-tor/leaf/spine`                                     | switch: port field with link LEDs, management ports, fans                           |
-| `storage` (new)                         | `storage-shelf/flash/jbod`                                  | storage: rows of drive sleds, a controller and status lights                        |
-| —                                       | `pdu-1u`, `ups-2u`, `patch-panel`, `blade-chassis`, `blank` | detailed versions of today's devices                                                |
-| —                                       | equipment (`ups`, `crah`, `cdu`, `in-row-cooler`…)          | detailed versions (panels, grilles, gauges, pipe stubs)                             |
+| Spec type (architecture)                | DC slot type                                                | Model                                                                                                                                   |
+| --------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `server` **without an explicit `icon`** | `server-1u/2u/4u`                                           | rack server: bezel, drive bays, ears, vents, PSUs at the rear                                                                           |
+| `gpu`, `inference-server`               | `gpu-node`                                                  | 8-GPU node: drive bays, fan wall, 8 GPU modules with fin blocks, switch chips, PSUs                                                     |
+| `switch` (new)                          | `switch-tor/leaf/spine`                                     | switch: port field with link LEDs, management ports, fans                                                                               |
+| `storage` (new)                         | `storage-shelf/flash/jbod`                                  | storage: rows of drive sleds, a controller and status lights                                                                            |
+| —                                       | `pdu-1u`, `ups-2u`, `patch-panel`, `blade-chassis`, `blank` | detailed versions of today's devices                                                                                                    |
+| —                                       | equipment (`ups`, `crah`, `cdu`, `in-row-cooler`…)          | detailed versions (panels, grilles, gauges, pipe stubs)                                                                                 |
+| —                                       | rack frame (owner addition, 2026-12-06)                     | posts with square holes and U ticks, cable manager, top-cap vents and cable entries, levelling feet, side panels; never the lit subject |
 
 **When `server` becomes a rack server (owner decision).** Specs mostly use `server` for a logical
 app server: EC2 in `aws-three-tier`, App Service in `azure-web-app`, "App 1" in `load-balancing`. So a
