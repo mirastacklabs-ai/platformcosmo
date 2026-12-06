@@ -1,0 +1,101 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`derived hardware tokens > blueprint hardware matches its snapshot 1`] = `
+{
+  "chassis": {
+    "bevel": "#7aa3c7",
+    "deep": "#183045",
+    "ink": "#ceddeb",
+    "lit": "#3c78ad",
+    "shade": "#2b567d",
+    "top": "#5b8eba",
+  },
+  "hole": "#0f1e2b",
+  "ledOff": "#21425f",
+  "ledOn": "#6ee7a8",
+  "rule": "#bcd8f3",
+  "screw": "#2a5479",
+  "slot": "#1b364e",
+  "subject": {
+    "deep": "#133656",
+    "front": "#2f86d6",
+    "side": "#22609a",
+    "top": "#5099dd",
+  },
+}
+`;
+
+exports[`derived hardware tokens > dark hardware matches its snapshot 1`] = `
+{
+  "chassis": {
+    "bevel": "#8b8b8b",
+    "deep": "#222222",
+    "ink": "#2b2b2b",
+    "lit": "#555555",
+    "shade": "#3c3c3c",
+    "top": "#707070",
+  },
+  "hole": "#151515",
+  "ledOff": "#2f2f2f",
+  "ledOn": "#4ade80",
+  "rule": "#a0a0a0",
+  "screw": "#3c3c3c",
+  "slot": "#262626",
+  "subject": {
+    "deep": "#083631",
+    "front": "#14867a",
+    "side": "#0e5e55",
+    "top": "#3a998f",
+  },
+}
+`;
+
+exports[`derived hardware tokens > light hardware matches its snapshot 1`] = `
+{
+  "chassis": {
+    "bevel": "#ebeae6",
+    "deep": "#5e5d5a",
+    "ink": "#888783",
+    "lit": "#dcdad3",
+    "shade": "#b2b0ab",
+    "top": "#e4e2dd",
+  },
+  "hole": "#3f3e3c",
+  "ledOff": "#7e7c79",
+  "ledOn": "#4ade80",
+  "rule": "#5e5e5e",
+  "screw": "#9d9c97",
+  "slot": "#545350",
+  "subject": {
+    "deep": "#06302c",
+    "front": "#00695f",
+    "side": "#02564e",
+    "top": "#388a82",
+  },
+}
+`;
+
+exports[`derived hardware tokens > mono hardware matches its snapshot 1`] = `
+{
+  "chassis": {
+    "bevel": "#f4f4f4",
+    "deep": "#575757",
+    "ink": "#575757",
+    "lit": "#dadada",
+    "shade": "#a4a4a4",
+    "top": "#e7e7e7",
+  },
+  "hole": "#373737",
+  "ledOff": "#787878",
+  "ledOn": "#595959",
+  "rule": "#454545",
+  "screw": "#999999",
+  "slot": "#f8f8f8",
+  "subject": {
+    "deep": "#313131",
+    "front": "#7a7a7a",
+    "side": "#5c5c5c",
+    "top": "#a9a9a9",
+  },
+}
+`;

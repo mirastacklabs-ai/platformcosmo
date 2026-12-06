@@ -1,4 +1,4 @@
-/** Built-in PlatformCosmo themes (light, dark, blueprint, mono), the registry and `validateTheme`. */
+/** Built-in PlatformCosmo themes (light, dark, blueprint, mono, ink, paper), the registry and `validateTheme`. */
 import type { ThemeId, ThemeRegistry, ThemeTokens } from "@platformcosmo/core";
 import { builtinThemes } from "./themes.js";
 
@@ -10,6 +10,8 @@ export const themeNames = Object.freeze([
   "dark",
   "blueprint",
   "mono",
+  "ink",
+  "paper",
 ] as const satisfies readonly ThemeId[]);
 export type ThemeName = (typeof themeNames)[number];
 

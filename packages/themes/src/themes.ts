@@ -1,18 +1,19 @@
 /**
- * The four built-in themes as data. Each theme is a compact `Seed` of hand-picked colors;
+ * The six built-in themes as data. Each theme is a compact `Seed` of hand-picked colors;
  * the four-tone face shading (top / left / right / stroke) is derived with fixed mixing
  * factors so every solid in a theme shades consistently. Everything is computed at module
  * load with pure arithmetic, so output is deterministic.
  */
 import type {
   FaceTones,
+  HardwareTokens,
   NodeCategory,
   PaletteName,
   PartTone,
   ThemeId,
   ThemeTokens,
 } from "@platformcosmo/core";
-import { mix } from "./color.js";
+import { contrastRatio, mix, parseColor } from "./color.js";
 
 interface Shade {
   /** Mix of the base toward `lift` for the top face. */
@@ -54,6 +55,8 @@ interface Seed {
   readonly badge: ThemeTokens["badge"];
   readonly icon: ThemeTokens["icon"];
   readonly dc: ThemeTokens["dc"];
+  /** Explicit hardware tokens; derived from `parts.metal` / `parts.accent` when absent. */
+  readonly hardware?: HardwareTokens;
 }
 
 function tones(base: string, s: Shade): FaceTones {
@@ -72,6 +75,43 @@ function mapTones<K extends string>(
   const out = {} as Record<K, FaceTones>;
   for (const k of Object.keys(colors).sort() as K[]) out[k] = tones(colors[k], s);
   return out;
+}
+
+/** True when `fg` reads on `bg` at the given WCAG ratio. */
+function reads(fg: string, bg: string, ratio: number): boolean {
+  return contrastRatio(parseColor(fg)!, parseColor(bg)!) >= ratio;
+}
+
+/** Hardware tone roles derived from the metal and accent parts (see the hardware-detail design). */
+function deriveHardware(s: Seed): HardwareTokens {
+  const m = s.parts.metal;
+  const a = s.parts.accent;
+  const sh = s.shade;
+  const c = tones(m, sh);
+  const sub = tones(a, sh);
+  const leds = [s.dc.led.ok, s.dc.led.warn, s.dc.led.fail];
+  // Darkest-needed recess: first ladder step on which every LED reads at 3:1, else a light recess.
+  const slot =
+    [0.55, 0.65, 0.75]
+      .map((f) => mix(m, sh.sink, f))
+      .find((r) => leds.every((l) => reads(l, r, 3))) ?? mix(m, sh.lift, 0.8);
+  return {
+    chassis: {
+      top: c.top,
+      lit: c.left,
+      shade: c.right,
+      deep: mix(m, sh.sink, 0.6),
+      bevel: mix(m, sh.lift, Math.min(1, 2 * sh.top)),
+      ink: c.stroke,
+    },
+    subject: { top: sub.top, front: sub.left, side: sub.right, deep: mix(a, sh.sink, 0.6) },
+    slot,
+    hole: mix(m, sh.sink, 0.75),
+    screw: mix(m, sh.sink, 0.3),
+    rule: s.text[1],
+    ledOn: s.dc.led.ok,
+    ledOff: mix(m, sh.sink, 0.45),
+  };
 }
 
 const DASH = Object.freeze({ solid: "", dashed: "6 4", dotted: "1.5 4" } as const);
@@ -117,6 +157,7 @@ function build(s: Seed): ThemeTokens {
     badge: s.badge,
     icon: s.icon,
     dc: s.dc,
+    hardware: s.hardware ?? deriveHardware(s),
   };
 }
 
@@ -451,6 +492,122 @@ const mono: Seed = {
   },
 };
 
+const ink: Seed = {
+  ...dark,
+  id: "ink",
+  name: "Ink",
+  colorScheme: "dark",
+  background: "#121212",
+  gridStroke: "#262626",
+  text: ["#e9e9e9", "#9a9a9a", "#121212"],
+  shade: {
+    top: 0.16,
+    lift: "#ffffff",
+    right: 0.3,
+    sink: "#000000",
+    stroke: 0.55,
+    strokeTo: "#e9e9e9",
+  },
+  categories: {
+    compute: "#3a3a3a",
+    network: "#454545",
+    data: "#2b2b2b",
+    client: "#5a5a5a",
+    observability: "#333333",
+    cicd: "#404040",
+    security: "#1f1f1f",
+    ai: "#4a4a4a",
+    dc: "#2b2b2b",
+  },
+  parts: { ...dark.parts, base: "#1f1f1f", accent: "#b9b9b9", muted: "#171717", metal: "#2b2b2b" },
+  flows: { ...dark.flows, normal: "#2ee6c8" },
+  badge: { fill: "#2ee6c8", text: "#121212" },
+  hardware: {
+    chassis: {
+      top: "#2b2b2b",
+      lit: "#1f1f1f",
+      shade: "#171717",
+      deep: "#0c0c0c",
+      bevel: "#3a3a3a",
+      ink: "#8d8d8d",
+    },
+    subject: { top: "#e9e9e9", front: "#b9b9b9", side: "#5a5a5a", deep: "#7d7d7d" },
+    slot: "#181818",
+    hole: "#333333",
+    screw: "#6a6a6a",
+    rule: "#9a9a9a",
+    ledOn: "#2ee6c8",
+    ledOff: "#6b6b6b",
+  },
+};
+
+const paper: Seed = {
+  ...light,
+  id: "paper",
+  name: "Paper",
+  colorScheme: "light",
+  background: "#f3f1ec",
+  gridStroke: "#e2ded5",
+  text: ["#1f1f1f", "#555555", "#f3f1ec"],
+  shade: {
+    top: 0.5,
+    lift: "#ffffff",
+    right: 0.18,
+    sink: "#8a8170",
+    stroke: 0.92,
+    strokeTo: "#1f1f1f",
+  },
+  categories: {
+    compute: "#ffffff",
+    network: "#f6f4ef",
+    data: "#ebe8e1",
+    client: "#ffffff",
+    observability: "#f6f4ef",
+    cicd: "#ebe8e1",
+    security: "#d9d5cc",
+    ai: "#ffffff",
+    dc: "#ebe8e1",
+  },
+  parts: {
+    ...light.parts,
+    base: "#ebe8e1",
+    accent: "#1f1f1f",
+    muted: "#d9d5cc",
+    glass: "#f6f4ef",
+    metal: "#ffffff",
+    led: "#00897b",
+    floor: "#f3f1ec",
+    perforated: "#e2ded5",
+  },
+  // heavy, health and airflow darkened from light's values to read at 3:1 on the warm background.
+  flows: {
+    ...light.flows,
+    normal: "#00897b",
+    heavy: "#ee5a13",
+    health: "#16a049",
+    airflow: "#0f9aa3",
+  },
+  badge: { fill: "#1f1f1f", text: "#f3f1ec" },
+  dc: { ...light.dc, led: { ok: "#008679", warn: "#a15c00", fail: "#c62828" } },
+  hardware: {
+    chassis: {
+      top: "#ffffff",
+      lit: "#ebe8e1",
+      shade: "#d9d5cc",
+      deep: "#4a4a4a",
+      bevel: "#ffffff",
+      ink: "#2b2b2b",
+    },
+    subject: { top: "#3b3b3b", front: "#1f1f1f", side: "#2a2a2a", deep: "#555555" },
+    slot: "#f6f4ef",
+    hole: "#cfcac0",
+    screw: "#7a7a7a",
+    rule: "#2b2b2b",
+    ledOn: "#00897b",
+    ledOff: "#8a8a8a",
+  },
+};
+
 /** Recursively freezes plain data so shared themes cannot be mutated by consumers. */
 export function deepFreeze<T>(v: T, seen: WeakSet<object> = new WeakSet()): T {
   if (typeof v === "object" && v !== null && !seen.has(v)) {
@@ -467,4 +624,6 @@ export const builtinThemes: Readonly<Record<ThemeId, ThemeTokens>> = deepFreeze(
   dark: build(dark),
   blueprint: build(blueprint),
   mono: build(mono),
+  ink: build(ink),
+  paper: build(paper),
 });

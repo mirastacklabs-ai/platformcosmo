@@ -29,6 +29,7 @@ import { buildScene } from "../scene/index.js";
 import { validate } from "../schema/index.js";
 import { checkSpecImages } from "./boards/index.js";
 import { buildModel, buildModelWithDiagnostics, inputsOf } from "./model.js";
+import { darkPairOf } from "./theme-pair.js";
 
 export { buildModel } from "./model.js";
 export type { ModelInputs } from "./model.js";
@@ -135,11 +136,24 @@ export function defaultIdPrefix(
     readonly motion?: string;
     /** Schema 1.2.0: `[image id, asset hash]` of the declared images, so other bytes give other ids. */
     readonly assets?: readonly (readonly [string, string])[];
+    /** Hash `theme.hardware` too; set only when a hardware class is drawn (keeps other ids stable). @internal: set by `render()`; not part of the public contract */
+    readonly hashHardware?: boolean;
   },
 ): string {
-  const { motion, assets, ...rest } = options;
+  const { motion, assets, hashHardware, ...rest } = options;
+  const sansHardware = (t: ThemeTokens): ThemeTokens => {
+    const others: { -readonly [K in keyof ThemeTokens]?: ThemeTokens[K] } = { ...t };
+    delete others.hardware;
+    return others as ThemeTokens;
+  };
   const hashed = {
     ...rest,
+    ...(hashHardware === true
+      ? {}
+      : {
+          theme: sansHardware(rest.theme),
+          ...(rest.darkTheme ? { darkTheme: sansHardware(rest.darkTheme) } : {}),
+        }),
     ...(motion !== undefined && motion !== "smil" ? { motion } : {}),
     ...(assets !== undefined && assets.length > 0 ? { assets } : {}),
   };
@@ -252,11 +266,11 @@ export function createRender(deps: RenderDeps): RenderFn {
           ),
         ]);
       }
+      const pair = darkPairOf(theme);
       const darkTheme =
         options.darkTheme === null
           ? undefined
-          : (options.darkTheme ??
-            (theme.colorScheme === "light" ? options.themes?.get("dark") : undefined));
+          : (options.darkTheme ?? (pair ? options.themes?.get(pair) : undefined));
 
       // Custom themes are untrusted: reject bad values here so emit never throws on user input.
       const themePath = options.theme ? "/theme" : "/canvas/theme";

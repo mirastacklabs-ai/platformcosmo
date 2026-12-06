@@ -6,7 +6,7 @@ import { errorDiagnostic } from "./format.js";
 import { loadUserPacks, packsDirFor } from "./packs.js";
 
 export const MAX_SPEC_BYTES = 5 * 1024 * 1024;
-export const BUILTIN_THEMES = ["light", "dark", "blueprint", "mono"] as const;
+export const BUILTIN_THEMES = ["light", "dark", "blueprint", "mono", "ink", "paper"] as const;
 
 export function specFormat(path: string): "json" | "yaml" {
   const e = extname(path).toLowerCase();
@@ -51,7 +51,7 @@ export async function makeResolver(
 }
 
 /**
- * `--theme light|dark|blueprint|mono|<file>`. Built-in names resolve through the registry
+ * `--theme light|dark|blueprint|mono|ink|paper|<file>`. Built-in names resolve through the registry
  * (core also looks them up from `canvas.theme` when no theme is given); anything else is a
  * theme file that must pass `validateTheme`.
  */

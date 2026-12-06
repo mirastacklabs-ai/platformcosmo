@@ -152,7 +152,7 @@ in the ground layer, cables depth-sorted with objects, DC particles after object
 - **States:** healthy / degraded / down / highlighted, via CSS classes and color tokens.
 - **Media queries inside the SVG:**
   - `prefers-reduced-motion`: static frame
-  - `prefers-color-scheme`: dark theme
+  - `prefers-color-scheme`: dark theme (`dark` for light themes; `ink` for `paper`)
 - **`--interactive`:** adds a small inline script for Play/Pause/Step. Only works when the SVG is inlined.
 
 ---
@@ -216,7 +216,7 @@ in the ground layer, cables depth-sorted with objects, DC particles after object
 | `--gif` / `--mp4` (v1.2) | Optional; frames rendered with resvg, MP4 needs ffmpeg on PATH (DECISIONS D8) |
 
 **Other options:**
-- `--theme light|dark|blueprint|mono|<file>`
+- `--theme light|dark|blueprint|mono|ink|paper|<file>`
 - `--font embed|outline|system`
 - `--speed <n>`
 

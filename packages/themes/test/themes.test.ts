@@ -3,6 +3,13 @@ import type { ThemeTokens } from "@platformcosmo/core";
 import { contrastOn, contrastRatio, over, parseColor, toHex } from "../src/color.js";
 import { themeNames, themeRegistry, validateTheme } from "../src/index.js";
 
+/** Shallow copy minus `hardware`: pins that pre-existing token values never move. */
+const withoutHardware = (t: ThemeTokens): Omit<ThemeTokens, "hardware"> => {
+  const rest: { hardware?: unknown } = { ...t };
+  delete rest.hardware;
+  return rest as Omit<ThemeTokens, "hardware">;
+};
+
 const all = themeNames.map((n) => themeRegistry.get(n)!);
 
 /** Collects every string/number leaf path of a token tree. */
@@ -14,8 +21,8 @@ function leaves(v: unknown, path = ""): [string, unknown][] {
 }
 
 describe("registry", () => {
-  it("lists the four built-ins in order and resolves them", () => {
-    expect(themeRegistry.list()).toEqual(["light", "dark", "blueprint", "mono"]);
+  it("lists the six built-ins in order and resolves them", () => {
+    expect(themeRegistry.list()).toEqual(["light", "dark", "blueprint", "mono", "ink", "paper"]);
     for (const n of themeNames) expect(themeRegistry.get(n)?.id).toBe(n);
     expect(themeRegistry.get("nope")).toBeUndefined();
     expect(themeRegistry.get("__proto__")).toBeUndefined();
@@ -389,6 +396,6 @@ describe("built-in themes are immutable and stable", () => {
   });
 
   it.each(["light", "dark", "blueprint", "mono"])("%s matches its snapshot", (id) => {
-    expect(themeRegistry.get(id)).toMatchSnapshot();
+    expect(withoutHardware(themeRegistry.get(id)!)).toMatchSnapshot();
   });
 });

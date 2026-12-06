@@ -30,7 +30,7 @@ import type {
 } from "./scene.js";
 
 /** Built-in theme ids (PLAN §10 `--theme`). A file path may name a custom theme. */
-export type ThemeId = "light" | "dark" | "blueprint" | "mono";
+export type ThemeId = "light" | "dark" | "blueprint" | "mono" | "ink" | "paper";
 
 /** CSS color string: hex (`#rgb`…`#rrggbbaa`) or `rgb()/rgba()`. Never `url()` or anything else. */
 export type CssColor = string;
@@ -47,8 +47,45 @@ export interface FaceTones {
   readonly stroke: CssColor;
 }
 
+/**
+ * Tones of one hardware chassis (derived per D88). `lit`, `shade` and `ink` are derived
+ * from `FaceTones.left`, `right` and `stroke` in derived themes (explicit themes, ink and paper, may differ);
+ * `deep` and `bevel` are the extra hardware tones.
+ */
+export interface HardwareTones {
+  readonly top: CssColor;
+  readonly lit: CssColor;
+  readonly shade: CssColor;
+  readonly deep: CssColor;
+  readonly bevel: CssColor;
+  readonly ink: CssColor;
+}
+
+/** Tones of the subject (the part a hardware drawing is about). */
+export interface SubjectTones {
+  readonly top: CssColor;
+  readonly front: CssColor;
+  readonly side: CssColor;
+  readonly deep: CssColor;
+}
+
+/**
+ * Optional hardware-detail tokens. Their CSS vars are emitted, and hashed into the id prefix,
+ * only when a hardware class is drawn, so outputs without hardware stay byte-identical.
+ */
+export interface HardwareTokens {
+  readonly chassis: HardwareTones;
+  readonly subject: SubjectTones;
+  readonly slot: CssColor;
+  readonly hole: CssColor;
+  readonly screw: CssColor;
+  readonly rule: CssColor;
+  readonly ledOn: CssColor;
+  readonly ledOff: CssColor;
+}
+
 export interface ThemeTokens {
-  /** `light` | `dark` | `blueprint` | `mono` | custom id (kebab-case). */
+  /** `light` | `dark` | `blueprint` | `mono` | `ink` | `paper` | custom id (kebab-case). */
   readonly id: string;
   readonly name: string;
   readonly colorScheme: "light" | "dark";
@@ -117,6 +154,8 @@ export interface ThemeTokens {
   readonly badge: { readonly fill: CssColor; readonly text: CssColor };
   /** Monochrome icons use `currentColor` = `color`; `plate` is the backing tile behind any icon. */
   readonly icon: { readonly color: CssColor; readonly plate: CssColor };
+  /** Hardware-detail tones; absent in themes that do not draw hardware. */
+  readonly hardware?: HardwareTokens;
   /** Data-center pack tones (PLAN §9). */
   readonly dc: {
     readonly led: { readonly ok: CssColor; readonly warn: CssColor; readonly fail: CssColor };

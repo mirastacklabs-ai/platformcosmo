@@ -94,7 +94,7 @@ Owner decisions so far:
 - **Depth** is pairwise over boxes, then a topological sort (`depth/index.ts:120-191`). Animated
   depth uses certified epochs (`depth/epochs.ts`, budget 6,000 items). Sub-parts of one device are
   ordered by `dc-pack/src/sort.ts`.
-- **Themes:** there are four (`light`, `dark`, `blueprint`, `mono`). Each face gets one of 3 fills
+- **Themes:** there are four (`light`, `dark`, `blueprint`, `mono`). _Superseded by D88: tones live in the optional `ThemeTokens.hardware` block; `FaceTones` is unchanged; six built-in themes._ Each face gets one of 3 fills
   plus a stroke tone (`FaceTones`). A light theme gets `dark` as its `prefers-color-scheme` override
   (`render/index.ts:255-259`).
 
@@ -137,7 +137,7 @@ terminal dot. A single line that has to stop on a bare face fades out instead. T
 
 ### 6.2 Solids: four tones and bevels
 
-- **Four tones.** `FaceTones` grows from top, left and right to top, lit wall, shade wall, deep, plus
+- **Four tones.** _Superseded by D88: tones live in the optional `ThemeTokens.hardware` block; `FaceTones` is unchanged; six built-in themes._ `FaceTones` grows from top, left and right to top, lit wall, shade wall, deep, plus
   `bevel` and `ink` (the stroke). On axis-aligned boxes, the left and right walls map to lit and
   shade as today. Any slanted wall (a wedge, a prism side, a chamfer) picks its tone by facing, as
   anatomy does: `lit = (n·L + 1)/2` is bucketed into 4. `deep` is for recesses and the insides of
@@ -298,7 +298,7 @@ is deterministic from the spec.
 
 Work is split into reviewable PRs, each green on its own:
 
-1. Tones and themes: four-tone `FaceTones`, the new roles, `ink`, `paper`, and the colour-scheme
+1. Tones and themes (_Superseded by D88: tones live in the optional `ThemeTokens.hardware` block; `FaceTones` is unchanged; six built-in themes._): four-tone `FaceTones`, the new roles, `ink`, `paper`, and the colour-scheme
    pairs. No look changes in existing themes beyond the derived tokens.
 2. The face-feature layer and bevels, with unit tests and craft lint.
 3. Fin blocks and `<use>` dedup in emit.

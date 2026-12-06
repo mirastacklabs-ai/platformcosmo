@@ -125,7 +125,7 @@ export interface RenderOptions {
   readonly outputs?: readonly OutputKind[];
   /** Explicit theme; otherwise `spec.canvas.theme` (default `light`) looked up in `themes`. */
   readonly theme?: ThemeTokens;
-  /** Theme for `prefers-color-scheme: dark`; default `themes.get("dark")` when the main theme is light; `null` disables. */
+  /** Theme for `prefers-color-scheme: dark`; default `ink` for `paper`, `dark` for other light themes, none for dark themes; `null` disables. */
   readonly darkTheme?: ThemeTokens | null;
   readonly themes?: ThemeRegistry;
   /** Installed icon packs. Without one, nodes render without icons and a warning. */

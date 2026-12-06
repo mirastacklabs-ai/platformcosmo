@@ -13,10 +13,16 @@ emphasis: the `highlighted` state and power flows and cables.
 | `dark`      | dark   | Brand dark: `#0a0a0a` base, `#272727` grid, teal `#2bd4bf`  |
 | `blueprint` | dark   | Blue drafting look; brand fonts, its own colours            |
 | `mono`      | light  | Greyscale; brand fonts                                      |
+| `ink`       | dark   | Near-black greys, teal accent; pairs with `paper`           |
+| `paper`     | light  | Warm off-white, teal accent; pairs with `ink`               |
+
+In a `prefers-color-scheme: dark` viewer, `paper` switches to `ink` and every other light theme to `dark`; dark themes do not switch.
+
+The `ink` and `paper` themes need schema revision 1.3.0 or later.
 
 Set one with `canvas.theme` in the spec or `--theme` on the CLI. A custom theme file is validated
 by `validateTheme`; `font.family` (display) is required and `font.mono` (technical text) is
-optional and falls back to `font.family`.
+optional and falls back to `font.family`. A custom theme's `hardware` block is optional, but when present it needs every leaf.
 
 ## Grid
 
