@@ -206,7 +206,7 @@ function portInner(r: FaceRect, port: "rj45" | "qsfp" | "power"): Cmd[] {
   if (port === "qsfp") return rectCmds(inset(r, 0.15, 0.25));
   if (port === "power") {
     const cv = r.v + r.h / 2;
-    const rad = Math.min(r.w / 8, r.h / 4);
+    const rad = Math.min(r.w / 10, r.h / 4);
     return [0.25, 0.5, 0.75].flatMap((f) => circleCmds(r.u + r.w * f, cv, rad));
   }
   // rj45: a socket with a latch notch on its top edge

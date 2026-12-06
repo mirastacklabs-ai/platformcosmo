@@ -219,6 +219,37 @@ describe("featurePaths", () => {
   });
 });
 
+describe("power port", () => {
+  test.each([
+    [0.5, 0.5],
+    [1, 0.5],
+    [2, 0.5],
+  ])("the three dots stay apart at w %f, h %f", (w, h) => {
+    const f: FaceFeature = {
+      face: "left",
+      rect: { u: 0.2, v: 0.2, w, h },
+      role: "hole",
+      kind: "port",
+      port: "power",
+    };
+    const slot = featurePaths({ ...box, size: { x: 4, y: 2, z: 1 } }, f, P)[1]!;
+    const subs = slot.d.split("M").filter(Boolean);
+    expect(subs).toHaveLength(3);
+    const boxes = subs.map((s) => {
+      const pts = points(s);
+      const xs = pts.map((p) => p.x);
+      const ys = pts.map((p) => p.y);
+      return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+    });
+    for (let i = 0; i < 2; i++) {
+      const a = boxes[i]!;
+      const b = boxes[i + 1]!;
+      const apart = a.x1 < b.x0 || b.x1 < a.x0 || a.y1 < b.y0 || b.y1 < a.y0;
+      expect(apart).toBe(true);
+    }
+  });
+});
+
 describe("bevelPath", () => {
   test("is a closed four-point band on the top of the left face", () => {
     const d = bevelPath(box, 0.02, P);
