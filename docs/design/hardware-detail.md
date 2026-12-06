@@ -20,6 +20,7 @@ and a deterministic engine turns it into one SVG with no JavaScript that works w
 ## 2. Goals, non-goals, anti-goals
 
 **Goals**
+
 - Hardware types draw as detailed machines in both architecture diagrams and data-centre (DC) views,
   with no extra spec fields needed.
 - Three looks, as the owner chose (see the mockups in section 11):
@@ -32,12 +33,14 @@ and a deterministic engine turns it into one SVG with no JavaScript that works w
 - Output stays byte-deterministic, with no JavaScript in the SVG.
 
 **Non-goals for Milestone 1**
+
 - Object metaphors for software node types (queue, llm, iam…). The owner chose hardware first; this
   is Milestone 8.
 - Interactive pages, WebGL, 3D turning and print sheets. These are later milestones (section 10).
 - Porting anatomy's code. We reimplement its techniques in our own engine (see constraints).
 
 **Anti-goals** (failures even if the feature works)
+
 - Detail as noise, such as random greebles. Every feature belongs to a real part of the real device.
 - A typical diagram going over budget, or becoming harder to read than today.
 - Needing new spec fields to get good output. The defaults must already look right.
@@ -63,13 +66,14 @@ and a deterministic engine turns it into one SVG with no JavaScript that works w
 
 ## 4. Approaches considered
 
-| Approach | Trade-off | Verdict |
-|---|---|---|
-| **A. Detail in the engine:** drawing rules plus detailed hardware models in core and the packs | Slowest start. Specs stay short, output stays deterministic and free of JavaScript, and every user gets the quality for free | **Chosen by the owner** |
-| B. Per-figure drawing code (anatomy's model): the spec carries a script Claude writes | Most flexible, but the engine would run arbitrary code (breaking determinism and the safety model), and quality varies by figure | Rejected |
-| C. Bundle anatomy and route detailed requests to it | Fastest, but it means two products, HTML instead of an image, and depending on someone else's code | Rejected |
+| Approach                                                                                       | Trade-off                                                                                                                        | Verdict                 |
+| ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| **A. Detail in the engine:** drawing rules plus detailed hardware models in core and the packs | Slowest start. Specs stay short, output stays deterministic and free of JavaScript, and every user gets the quality for free     | **Chosen by the owner** |
+| B. Per-figure drawing code (anatomy's model): the spec carries a script Claude writes          | Most flexible, but the engine would run arbitrary code (breaking determinism and the safety model), and quality varies by figure | Rejected                |
+| C. Bundle anatomy and route detailed requests to it                                            | Fastest, but it means two products, HTML instead of an image, and depending on someone else's code                               | Rejected                |
 
 Owner decisions so far:
+
 - approach A;
 - hardware types first;
 - ship all three looks.
@@ -112,20 +116,20 @@ consequences:
 These are the feature kinds. Each takes a tone role from section 6.4, and the parameters are left to
 the builder.
 
-| Kind | Draws |
-|---|---|
-| `inset` | a recessed panel: its own fill, plus a shadow line on two edges and a highlight on the other two |
-| `slots` | a row or grid of vent slots (rounded ends optional) |
-| `grille-round` | a circular grille: rings and a hub (fans, speakers) |
-| `grille-hex` | a hex perforation field, drawn as a pattern-free path grid so it stays deterministic and SMIL-safe |
-| `bay` | a drive bay: frame, latch line, LED |
-| `screw` | a dot with a ring, at 0.4–0.55 of the bevel unit, usually at the corners of plates |
-| `led` | a dot whose tone is the theme's `led` or a state colour |
-| `plate` | a label plate with 1–3 rule lines that stand for text |
-| `seam` | a line from edge to edge, as a panel join |
-| `ticks` | a ruler strip: minor and major ticks hanging from one edge |
-| `handle` | a pull handle or rack ear: a small raised bar (a thin solid on the face) |
-| `port` | an RJ45, QSFP, power inlet and so on: a rectangle with an inner shape |
+| Kind           | Draws                                                                                              |
+| -------------- | -------------------------------------------------------------------------------------------------- |
+| `inset`        | a recessed panel: its own fill, plus a shadow line on two edges and a highlight on the other two   |
+| `slots`        | a row or grid of vent slots (rounded ends optional)                                                |
+| `grille-round` | a circular grille: rings and a hub (fans, speakers)                                                |
+| `grille-hex`   | a hex perforation field, drawn as a pattern-free path grid so it stays deterministic and SMIL-safe |
+| `bay`          | a drive bay: frame, latch line, LED                                                                |
+| `screw`        | a dot with a ring, at 0.4–0.55 of the bevel unit, usually at the corners of plates                 |
+| `led`          | a dot whose tone is the theme's `led` or a state colour                                            |
+| `plate`        | a label plate with 1–3 rule lines that stand for text                                              |
+| `seam`         | a line from edge to edge, as a panel join                                                          |
+| `ticks`        | a ruler strip: minor and major ticks hanging from one edge                                         |
+| `handle`       | a pull handle or rack ear: a small raised bar (a thin solid on the face)                           |
+| `port`         | an RJ45, QSFP, power inlet and so on: a rectangle with an inner shape                              |
 
 The line rule from anatomy applies: every feature line ends on the face edge, another feature, or a
 terminal dot. A single line that has to stop on a bare face fades out instead. This is checked in tests
@@ -152,14 +156,14 @@ given level of detail (LOD). The models live in `dc-pack`, next to today's `devi
 `hw:` shapes from `parts-base` for internals. Architecture nodes and DC slots call the same builder, so
 a `gpu` node in a diagram and a `gpu-node` in a rack are the same machine.
 
-| Spec type (architecture) | DC slot type | Model |
-|---|---|---|
-| `server` **without an explicit `icon`** | `server-1u/2u/4u` | rack server: bezel, drive bays, ears, vents, PSUs at the rear |
-| `gpu`, `inference-server` | `gpu-node` | 8-GPU node: drive bays, fan wall, 8 GPU modules with fin blocks, switch chips, PSUs |
-| `switch` (new) | `switch-tor/leaf/spine` | switch: port field with link LEDs, management ports, fans |
-| `storage` (new) | `storage-shelf/flash/jbod` | storage: rows of drive sleds, a controller and status lights |
-| — | `pdu-1u`, `ups-2u`, `patch-panel`, `blade-chassis`, `blank` | detailed versions of today's devices |
-| — | equipment (`ups`, `crah`, `cdu`, `in-row-cooler`…) | detailed versions (panels, grilles, gauges, pipe stubs) |
+| Spec type (architecture)                | DC slot type                                                | Model                                                                               |
+| --------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `server` **without an explicit `icon`** | `server-1u/2u/4u`                                           | rack server: bezel, drive bays, ears, vents, PSUs at the rear                       |
+| `gpu`, `inference-server`               | `gpu-node`                                                  | 8-GPU node: drive bays, fan wall, 8 GPU modules with fin blocks, switch chips, PSUs |
+| `switch` (new)                          | `switch-tor/leaf/spine`                                     | switch: port field with link LEDs, management ports, fans                           |
+| `storage` (new)                         | `storage-shelf/flash/jbod`                                  | storage: rows of drive sleds, a controller and status lights                        |
+| —                                       | `pdu-1u`, `ups-2u`, `patch-panel`, `blade-chassis`, `blank` | detailed versions of today's devices                                                |
+| —                                       | equipment (`ups`, `crah`, `cdu`, `in-row-cooler`…)          | detailed versions (panels, grilles, gauges, pipe stubs)                             |
 
 **When `server` becomes a rack server (owner decision).** Specs mostly use `server` for a logical
 app server: EC2 in `aws-three-tier`, App Service in `azure-web-app`, "App 1" in `load-balancing`. So a
@@ -185,11 +189,11 @@ for other primitives of different heights.
 **tile units, not pixels**: it uses the front-face width of the model in the frame it's drawn in. It
 is deterministic from the spec.
 
-| LOD | Chosen when | What it draws |
-|---|---|---|
-| `far` | DC hall and row views, or any model whose front is under about 0.5 tile in the hall frame | silhouette, bevel, 1–2 bands, status LED |
-| `near` | **default for architecture hardware nodes** and for rack-only DC views (no hall) | the full front face (bays, vents, ears, screws, plate, LEDs, ports), lid seams and vents on top, side vents |
-| `open` | close-ups, exploded views, or `detailLevel: "open"` | lid off: internals (GPU modules with fin blocks, switch chips, DIMMs, fans, PSUs, risers) |
+| LOD    | Chosen when                                                                               | What it draws                                                                                               |
+| ------ | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `far`  | DC hall and row views, or any model whose front is under about 0.5 tile in the hall frame | silhouette, bevel, 1–2 bands, status LED                                                                    |
+| `near` | **default for architecture hardware nodes** and for rack-only DC views (no hall)          | the full front face (bays, vents, ears, screws, plate, LEDs, ports), lid seams and vents on top, side vents |
+| `open` | close-ups, exploded views, or `detailLevel: "open"`                                       | lid off: internals (GPU modules with fin blocks, switch chips, DIMMs, fans, PSUs, risers)                   |
 
 - **Camera focus:** a model that a step's `focus` targets (D27) is drawn at the LOD that fits its
   **largest zoom** in the animation. A GPU node zoomed in from a hall is therefore `near` (or `open`
@@ -276,7 +280,7 @@ is deterministic from the spec.
   - `nodeType` gains `switch` and `storage`;
   - node and canvas gain an optional `detailLevel` (`auto` | `far` | `near` | `open`, default `auto`);
   - `canvas.theme` gains `ink` and `paper`.
-  Then run `scripts/pc gen:types`.
+    Then run `scripts/pc gen:types`.
 - **Plugin skill** (`plugin/skills/diagram`): teach the new types, `detailLevel`, and the themes. Use
   hardware types for hardware nouns ("GPU server", "switch", "storage array"). Use a bare `server` only
   for a physical machine; give logical or cloud servers their icon. Change the from-image fallback to
@@ -345,21 +349,22 @@ Work is split into reviewable PRs, each green on its own:
 Each milestone gets its own design document and owner approval first. Order is by value to the
 owner's goal.
 
-| # | Milestone | Anatomy counterpart | Shape in platformcosmo |
-|---|---|---|---|
-| 2 | Round parts and cables | `lathe.mjs`, `tube.mjs` | Lathe solids (fans, capacitors, heat pipes, connectors) and routed cables (rack cabling, power cords), with braid and clamps; deterministic and still SVG |
-| 3 | Geometry audit | `audit.mjs` (`--audit`) | `pcosmo audit` and a CI gate: clearances, cable terminals, true depth order proved by analytic ray tests over our shapes |
-| 4 | Interactive HTML output | live figures, readouts, tours | `--html`: a framed card (Fig n, title, hint, live readout), pointer and keyboard, an idle tour, reduced motion. JavaScript is allowed only in this output |
-| 5 | WebGL effects | `gl.mjs` | Inside `--html`: airflow, heat shimmer, LED glow, liquid-cooling flow, with a world-space camera contract and no pops |
-| 6 | 3D turn | `turn*.mjs` (beta) | Inside `--html`: one subject turns in true 3D |
-| 7 | Print sheets | `print.mjs` | `pcosmo print`: A4 or Letter poster, drawing, or detailed sheets from built poses (needs a PDF writer; `packages/pdf` only reads) |
-| 8 | Software object metaphors | "the object is the explanation" | Real-object models for software types (for example, a queue as a conveyor) |
+| #   | Milestone                 | Anatomy counterpart             | Shape in platformcosmo                                                                                                                                    |
+| --- | ------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2   | Round parts and cables    | `lathe.mjs`, `tube.mjs`         | Lathe solids (fans, capacitors, heat pipes, connectors) and routed cables (rack cabling, power cords), with braid and clamps; deterministic and still SVG |
+| 3   | Geometry audit            | `audit.mjs` (`--audit`)         | `pcosmo audit` and a CI gate: clearances, cable terminals, true depth order proved by analytic ray tests over our shapes                                  |
+| 4   | Interactive HTML output   | live figures, readouts, tours   | `--html`: a framed card (Fig n, title, hint, live readout), pointer and keyboard, an idle tour, reduced motion. JavaScript is allowed only in this output |
+| 5   | WebGL effects             | `gl.mjs`                        | Inside `--html`: airflow, heat shimmer, LED glow, liquid-cooling flow, with a world-space camera contract and no pops                                     |
+| 6   | 3D turn                   | `turn*.mjs` (beta)              | Inside `--html`: one subject turns in true 3D                                                                                                             |
+| 7   | Print sheets              | `print.mjs`                     | `pcosmo print`: A4 or Letter poster, drawing, or detailed sheets from built poses (needs a PDF writer; `packages/pdf` only reads)                         |
+| 8   | Software object metaphors | "the object is the explanation" | Real-object models for software types (for example, a queue as a conveyor)                                                                                |
 
 ## 11. Mockups
 
 The owner picked all three looks from rough mockups of one 8-GPU node with its lid off, saved in
 `docs/design/hardware-detail/` (`mockup-ink.svg`, `mockup-colour.svg`, `mockup-paper.svg`). They show
 the target style, not final geometry, and their colours are the starting values for the tokens:
+
 - A, `ink`: graphite, white ink, the GPU heat sinks lit, a turquoise power LED;
 - B, `light`/`dark`: the same detail in brand colours, teal GPU modules;
 - C, `paper`: black ink on warm paper, the GPU heat sinks in solid ink.
