@@ -35,6 +35,8 @@ import {
   boxCorners,
   convexHull,
   decalPlacement,
+  faceToneOf,
+  facingTone,
   faceToPath,
   fmt,
   partGeometryFaces,
@@ -44,6 +46,7 @@ import {
 import { copySuffix } from "../../emit/ids.js";
 import { WINDOW_CLIP_PAD } from "../../depth/epochs.js";
 import { imageDef } from "../boards/images.js";
+import { hardwareDecor, hardwareFaceClass } from "../hardware.js";
 import type { WorldLeaf } from "./world.js";
 
 export interface DomContext {
@@ -141,12 +144,27 @@ function facesOf(
     if (half !== undefined && g.half !== half) continue;
     const prim: PartPrimitive = g.primitive;
     // `led` follows the state (CSS), never a spec color
-    const fill = prim.tone === "led" ? undefined : fillOf(prim.color);
+    const hw =
+      prim.material !== undefined &&
+      (prim.kind === "box" ||
+        prim.kind === "plate" ||
+        prim.kind === "card" ||
+        prim.kind === "wedge")
+        ? prim.material
+        : undefined;
+    const fill = prim.tone === "led" || hw !== undefined ? undefined : fillOf(prim.color);
     if (prim.kind !== "stud") flushStuds();
     const kids: SvgNode[] = [];
     for (const f of g.faces) {
       const d = faceToPath(f);
-      const cls = `${P}-face ${P}-p-${prim.tone}-${f.face}${prim.tone === "led" ? ` ${ids.ledClass()}` : ""}`;
+      const cls =
+        hw !== undefined
+          ? hardwareFaceClass(
+              P,
+              hw,
+              f.normal !== undefined ? facingTone(f.normal) : faceToneOf(f.face),
+            )
+          : `${P}-face ${P}-p-${prim.tone}-${f.face}${prim.tone === "led" ? ` ${ids.ledClass()}` : ""}`;
       if (prim.kind === "stud") {
         const k = `${prim.tone}|${fill ?? ""}|${f.face}`;
         const e = studs.get(k);
@@ -173,6 +191,11 @@ function facesOf(
       if (fill !== undefined && shade > 0) {
         kids.push(h("path", { d, fill: "#000000", "fill-opacity": shade, stroke: "none" }));
       }
+    }
+    if (hw !== undefined && prim.kind !== "wedge") {
+      kids.push(
+        ...hardwareDecor(prim.box, prim.bevel, prim.features, ctx.projection, P, ids.ledClass()),
+      );
     }
     if (kids.length > 0) out.push(h("g", null, ...kids));
   }
