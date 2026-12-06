@@ -40,17 +40,17 @@ exit code or the spec.
 | `--mp4`         | `<name>.mp4`, needs `ffmpeg` on PATH                                    |
 | `--no-animated` | skip `<name>.svg`                                                       |
 
-| Option                                         |                                                          |
-| ---------------------------------------------- | -------------------------------------------------------- |
-| `--theme light\|dark\|blueprint\|mono\|<file>` | built-in theme or a custom theme JSON file               |
-| `--font embed\|outline\|system`                | how text is embedded (default `embed`)                   |
-| `--speed <n>`                                  | animation speed multiplier, `0 < n <= 10`                |
-| `--motion smil\|css`                           | particle motion: `smil` (default) or CSS `offset-path`   |
-| `-o, --out <dir>`, `--name <name>`             | where and under what name to write                       |
-| `--no-optimize`                                | skip the SVGO pass                                       |
-| `--id-prefix <p>`                              | prefix for SVG ids; the default is derived from the spec |
-| `--packs-dir <dir>`                            | user icon pack directory                                 |
-| `--json`                                       | machine-readable result                                  |
+| Option                                                     |                                                          |
+| ---------------------------------------------------------- | -------------------------------------------------------- |
+| `--theme light\|dark\|blueprint\|mono\|ink\|paper\|<file>` | built-in theme or a custom theme JSON file               |
+| `--font embed\|outline\|system`                            | how text is embedded (default `embed`)                   |
+| `--speed <n>`                                              | animation speed multiplier, `0 < n <= 10`                |
+| `--motion smil\|css`                                       | particle motion: `smil` (default) or CSS `offset-path`   |
+| `-o, --out <dir>`, `--name <name>`                         | where and under what name to write                       |
+| `--no-optimize`                                            | skip the SVGO pass                                       |
+| `--id-prefix <p>`                                          | prefix for SVG ids; the default is derived from the spec |
+| `--packs-dir <dir>`                                        | user icon pack directory                                 |
+| `--json`                                                   | machine-readable result                                  |
 
 `--png-step <n>` writes the PNG of the end pose of step `n` (with that step's camera) and implies `--png`; `n` must be an integer from 1
 to the number of steps and cannot be combined with `--time`. Otherwise it fails with `options/invalid-png-step` and exit code 2 (after schema and semantic errors, which exit 1).

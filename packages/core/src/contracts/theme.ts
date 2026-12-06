@@ -30,7 +30,7 @@ import type {
 } from "./scene.js";
 
 /** Built-in theme ids (PLAN §10 `--theme`). A file path may name a custom theme. */
-export type ThemeId = "light" | "dark" | "blueprint" | "mono";
+export type ThemeId = "light" | "dark" | "blueprint" | "mono" | "ink" | "paper";
 
 /** CSS color string: hex (`#rgb`…`#rrggbbaa`) or `rgb()/rgba()`. Never `url()` or anything else. */
 export type CssColor = string;

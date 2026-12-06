@@ -53,7 +53,7 @@ Output flags add to it:
   --no-animated     skip <name>.svg
 
 Options:
-  --theme <t>       light | dark | blueprint | mono | path to a theme JSON file
+  --theme <t>       light | dark | blueprint | mono | ink | paper | path to a theme JSON file
   --font <mode>     embed (default) | outline | system
   --speed <n>       animation speed multiplier, 0 < n <= 10 (default 1)
   --motion <m>      particle motion: smil (default) | css (CSS offset-path, no SMIL elements;

@@ -13,6 +13,8 @@ emphasis: the `highlighted` state and power flows and cables.
 | `dark`      | dark   | Brand dark: `#0a0a0a` base, `#272727` grid, teal `#2bd4bf`  |
 | `blueprint` | dark   | Blue drafting look; brand fonts, its own colours            |
 | `mono`      | light  | Greyscale; brand fonts                                      |
+| `ink`       | dark   | Near-black greys, teal accent; pairs with `paper`           |
+| `paper`     | light  | Warm off-white, teal accent; pairs with `ink`               |
 
 Set one with `canvas.theme` in the spec or `--theme` on the CLI. A custom theme file is validated
 by `validateTheme`; `font.family` (display) is required and `font.mono` (technical text) is

@@ -20,8 +20,8 @@ function leaves(v: unknown, path = ""): [string, unknown][] {
 }
 
 describe("registry", () => {
-  it("lists the four built-ins in order and resolves them", () => {
-    expect(themeRegistry.list()).toEqual(["light", "dark", "blueprint", "mono"]);
+  it("lists the six built-ins in order and resolves them", () => {
+    expect(themeRegistry.list()).toEqual(["light", "dark", "blueprint", "mono", "ink", "paper"]);
     for (const n of themeNames) expect(themeRegistry.get(n)?.id).toBe(n);
     expect(themeRegistry.get("nope")).toBeUndefined();
     expect(themeRegistry.get("__proto__")).toBeUndefined();

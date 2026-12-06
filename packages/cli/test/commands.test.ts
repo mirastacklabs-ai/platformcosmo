@@ -2,7 +2,7 @@ import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ThemeTokens } from "@platformcosmo/core";
 import { describe, expect, test } from "vitest";
-import { run } from "../src/index.js";
+import { defaultDeps, run } from "../src/index.js";
 import { type Calls, SPEC, iconPack, makeCore, makeDeps, tmp } from "./helpers.js";
 
 async function specIn(dir: string, name = "demo.cosmo.json", text = SPEC): Promise<string> {
@@ -238,6 +238,26 @@ describe("build", () => {
     expect((o.theme as unknown as { id: string }).id).toBe("dark");
     expect(await readdir(join(dir, "out", "deep"))).toEqual(["my-name.svg"]);
   });
+
+  test("--theme ink builds with the ink background", async () => {
+    const dir = await tmp();
+    const f = await specIn(dir);
+    const r = await run(["build", f, "--static", "--no-animated", "--theme", "ink", "-o", "out"], {
+      ...defaultDeps(),
+      cwd: dir,
+    });
+    expect(r.code).toBe(0);
+    const files = await readdir(join(dir, "out"));
+    const svg = await readFile(
+      join(
+        dir,
+        "out",
+        files.find((n) => n.endsWith(".svg"))!,
+      ),
+      "utf8",
+    );
+    expect(svg).toContain("--pc-background:#121212");
+  }, 60000);
 
   test("--no-animated alone is a usage error", async () => {
     const dir = await tmp();

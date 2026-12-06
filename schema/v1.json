@@ -38,8 +38,8 @@
       "additionalProperties": false,
       "properties": {
         "theme": {
-          "enum": ["light", "dark", "blueprint", "mono"],
-          "description": "Color theme for the diagram: light, dark, blueprint or mono.",
+          "enum": ["light", "dark", "blueprint", "mono", "ink", "paper"],
+          "description": "Color theme for the diagram: light, dark, blueprint, mono, ink or paper.",
           "default": "light"
         },
         "grid": {
@@ -2054,7 +2054,7 @@
       }
     }
   },
-  "x-revision": "1.2.0",
+  "x-revision": "1.3.0",
   "anyOf": [
     {
       "required": ["nodes"],

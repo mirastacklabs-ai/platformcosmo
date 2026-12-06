@@ -43,9 +43,9 @@ description?: string
  */
 canvas?: {
 /**
- * Color theme for the diagram: light, dark, blueprint or mono.
+ * Color theme for the diagram: light, dark, blueprint, mono, ink or paper.
  */
-theme?: ("light" | "dark" | "blueprint" | "mono")
+theme?: ("light" | "dark" | "blueprint" | "mono" | "ink" | "paper")
 /**
  * Whether to draw the iso ground grid behind the diagram (on by default; set false for a plain background).
  */
