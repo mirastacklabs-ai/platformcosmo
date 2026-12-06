@@ -6,19 +6,19 @@ A spec needs at least one of `nodes`, `racks`, `equipment`, `assemblies`, `figur
 
 ## Root
 
-| Field     | Notes                                                                                                           |
-| --------- | --------------------------------------------------------------------------------------------------------------- |
-| `$schema` | `https://platformcosmo.io/schema/v1.json` (editor completion only)                                              |
-| `meta`    | required. `version: "1"` (string), `title`, `description` (become SVG title and description)                    |
-| `canvas`  | `theme` (`light`, `dark`, `blueprint`, `mono`), `grid` (bool), `padding` (0..1000), `aspect` (`auto` or `16:9`) |
-| `nodes`   | 1..500                                                                                                          |
-| `groups`  | up to 200                                                                                                       |
-| `edges`   | up to 1000                                                                                                      |
-| `flows`   | up to 200                                                                                                       |
-| `metrics` | up to 50                                                                                                        |
-| `steps`   | up to 99                                                                                                        |
-| `legend`  | `"auto"` or `[{ "label", "color" }]`                                                                            |
-| DC fields | `racks`, `equipment`, `rows`, `aisles`, `cables`, `facility` (see data-center.md)                               |
+| Field     | Notes                                                                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `$schema` | `https://platformcosmo.io/schema/v1.json` (editor completion only)                                                              |
+| `meta`    | required. `version: "1"` (string), `title`, `description` (become SVG title and description)                                    |
+| `canvas`  | `theme` (`light`, `dark`, `blueprint`, `mono`, `ink`, `paper`), `grid` (bool), `padding` (0..1000), `aspect` (`auto` or `16:9`) |
+| `nodes`   | 1..500                                                                                                                          |
+| `groups`  | up to 200                                                                                                                       |
+| `edges`   | up to 1000                                                                                                                      |
+| `flows`   | up to 200                                                                                                                       |
+| `metrics` | up to 50                                                                                                                        |
+| `steps`   | up to 99                                                                                                                        |
+| `legend`  | `"auto"` or `[{ "label", "color" }]`                                                                                            |
+| DC fields | `racks`, `equipment`, `rows`, `aisles`, `cables`, `facility` (see data-center.md)                                               |
 
 ## nodes[]
 

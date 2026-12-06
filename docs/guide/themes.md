@@ -18,9 +18,11 @@ emphasis: the `highlighted` state and power flows and cables.
 
 In a `prefers-color-scheme: dark` viewer, `paper` switches to `ink` and every other light theme to `dark`; dark themes do not switch.
 
+The `ink` and `paper` themes need schema revision 1.3.0 or later.
+
 Set one with `canvas.theme` in the spec or `--theme` on the CLI. A custom theme file is validated
 by `validateTheme`; `font.family` (display) is required and `font.mono` (technical text) is
-optional and falls back to `font.family`.
+optional and falls back to `font.family`. A custom theme's `hardware` block is optional, but when present it needs every leaf.
 
 ## Grid
 

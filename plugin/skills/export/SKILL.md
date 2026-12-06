@@ -27,7 +27,7 @@ The animated `<name>.svg` is always written unless `--no-animated` is given. Fla
 | `--gif`         | `<name>.gif`               | Rendered from frames; `--fps`, `--duration`                                             |
 | `--mp4`         | `<name>.mp4`               | Needs `ffmpeg` on PATH; if it is missing, say so and offer `--gif`                      |
 
-Other options: `--theme light|dark|blueprint|mono|<file>`, `--font embed|outline|system`, `--speed <n>`,
+Other options: `--theme light|dark|blueprint|mono|ink|paper|<file>`, `--font embed|outline|system`, `--speed <n>`,
 `--motion smil|css`, `-o <dir>` (output directory), `--name <base>`, `--no-optimize`.
 
 `--motion css` moves the flow particles with CSS `offset-path` instead of SMIL (`<animateMotion>`), so the SVG
