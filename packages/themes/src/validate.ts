@@ -18,6 +18,8 @@ const keys = <T extends string>(ks: readonly T[], v: Kind | ObjShape): ObjShape 
 
 const faceTones: ObjShape = { top: "color", left: "color", right: "color", stroke: "color" };
 
+const hardwareTones = (ks: readonly string[]): ObjShape => keys(ks, "color");
+
 const SHAPE: ObjShape = {
   id: "id",
   name: "text",
@@ -78,10 +80,20 @@ const SHAPE: ObjShape = {
     containment: "color",
     hall: "color",
   },
+  hardware: {
+    chassis: hardwareTones(["top", "lit", "shade", "deep", "bevel", "ink"]),
+    subject: hardwareTones(["top", "front", "side", "deep"]),
+    slot: "color",
+    hole: "color",
+    screw: "color",
+    rule: "color",
+    ledOn: "color",
+    ledOff: "color",
+  },
 };
 
 /** Tokens a theme may omit (pointer paths); everything else in SHAPE is required. */
-const OPTIONAL = new Set(["/font/mono"]);
+const OPTIONAL = new Set(["/font/mono", "/hardware"]);
 
 const COLOR_HEX = /^#[0-9a-fA-F]{3,8}$/;
 const COLOR_FN = /^rgba?\([0-9., %]+\)$/;

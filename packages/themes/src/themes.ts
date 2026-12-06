@@ -6,13 +6,14 @@
  */
 import type {
   FaceTones,
+  HardwareTokens,
   NodeCategory,
   PaletteName,
   PartTone,
   ThemeId,
   ThemeTokens,
 } from "@platformcosmo/core";
-import { mix } from "./color.js";
+import { contrastRatio, mix, parseColor } from "./color.js";
 
 interface Shade {
   /** Mix of the base toward `lift` for the top face. */
@@ -54,6 +55,8 @@ interface Seed {
   readonly badge: ThemeTokens["badge"];
   readonly icon: ThemeTokens["icon"];
   readonly dc: ThemeTokens["dc"];
+  /** Explicit hardware tokens; derived from `parts.metal` / `parts.accent` when absent. */
+  readonly hardware?: HardwareTokens;
 }
 
 function tones(base: string, s: Shade): FaceTones {
@@ -72,6 +75,39 @@ function mapTones<K extends string>(
   const out = {} as Record<K, FaceTones>;
   for (const k of Object.keys(colors).sort() as K[]) out[k] = tones(colors[k], s);
   return out;
+}
+
+/** True when `fg` reads on `bg` at the given WCAG ratio. */
+function reads(fg: string, bg: string, ratio: number): boolean {
+  return contrastRatio(parseColor(fg)!, parseColor(bg)!) >= ratio;
+}
+
+/** Hardware tone roles derived from the metal and accent parts (see the hardware-detail design). */
+function deriveHardware(s: Seed): HardwareTokens {
+  const m = s.parts.metal;
+  const a = s.parts.accent;
+  const sh = s.shade;
+  const c = tones(m, sh);
+  const sub = tones(a, sh);
+  const leds = [s.dc.led.ok, s.dc.led.warn, s.dc.led.fail];
+  const dark = mix(m, sh.sink, 0.55);
+  return {
+    chassis: {
+      top: c.top,
+      lit: c.left,
+      shade: c.right,
+      deep: mix(m, sh.sink, 0.6),
+      bevel: mix(m, sh.lift, Math.min(1, 2 * sh.top)),
+      ink: c.stroke,
+    },
+    subject: { top: sub.top, front: sub.left, side: sub.right, deep: mix(a, sh.sink, 0.6) },
+    slot: leds.every((l) => reads(l, dark, 3)) ? dark : mix(m, sh.lift, 0.8),
+    hole: mix(m, sh.sink, 0.75),
+    screw: mix(m, sh.sink, 0.3),
+    rule: s.text[1],
+    ledOn: s.dc.led.ok,
+    ledOff: mix(m, sh.sink, 0.45),
+  };
 }
 
 const DASH = Object.freeze({ solid: "", dashed: "6 4", dotted: "1.5 4" } as const);
@@ -117,6 +153,7 @@ function build(s: Seed): ThemeTokens {
     badge: s.badge,
     icon: s.icon,
     dc: s.dc,
+    hardware: s.hardware ?? deriveHardware(s),
   };
 }
 

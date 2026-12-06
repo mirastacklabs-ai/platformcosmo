@@ -3,6 +3,12 @@ import type { ThemeTokens } from "@platformcosmo/core";
 import { contrastOn, contrastRatio, over, parseColor, toHex } from "../src/color.js";
 import { themeNames, themeRegistry, validateTheme } from "../src/index.js";
 
+/** Shallow copy minus `hardware`: pins that pre-existing token values never move. */
+const withoutHardware = (t: ThemeTokens): Omit<ThemeTokens, "hardware"> => {
+  const { hardware: _h, ...rest } = t;
+  return rest;
+};
+
 const all = themeNames.map((n) => themeRegistry.get(n)!);
 
 /** Collects every string/number leaf path of a token tree. */
@@ -389,6 +395,6 @@ describe("built-in themes are immutable and stable", () => {
   });
 
   it.each(["light", "dark", "blueprint", "mono"])("%s matches its snapshot", (id) => {
-    expect(themeRegistry.get(id)).toMatchSnapshot();
+    expect(withoutHardware(themeRegistry.get(id)!)).toMatchSnapshot();
   });
 });
