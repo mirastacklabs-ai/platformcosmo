@@ -28,6 +28,11 @@ describe("darkPairOf", () => {
   test("dark themes have no pair", () => {
     for (const id of ["dark", "ink", "blueprint"]) expect(darkPairOf(theme(id))).toBeUndefined();
   });
+  test("a custom dark theme with the id paper has no pair", () => {
+    const custom = { ...theme("ink"), id: "paper" } as ThemeTokens;
+    expect(custom.colorScheme).toBe("dark");
+    expect(darkPairOf(custom)).toBeUndefined();
+  });
 });
 
 describe("prefers-color-scheme pairing in render", () => {
@@ -38,6 +43,12 @@ describe("prefers-color-scheme pairing in render", () => {
   });
   test("ink gets none", async () => {
     expect(darkBlocks(await svgOf("ink"))).toHaveLength(0);
+  });
+  test("an explicit darkTheme overrides the paper to ink pairing", async () => {
+    const blocks = darkBlocks(await svgOf("paper", { darkTheme: theme("blueprint") }));
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]).not.toContain("--pc-background:#121212");
+    expect(blocks[0]).toContain(`--pc-background:${theme("blueprint").background}`);
   });
   test("light is byte-identical to an explicit dark pair", async () => {
     const implicit = await svgOf("light");

@@ -136,7 +136,7 @@ export function defaultIdPrefix(
     readonly motion?: string;
     /** Schema 1.2.0: `[image id, asset hash]` of the declared images, so other bytes give other ids. */
     readonly assets?: readonly (readonly [string, string])[];
-    /** Hash `theme.hardware` too; set only when a hardware class is drawn (keeps other ids stable). */
+    /** Hash `theme.hardware` too; set only when a hardware class is drawn (keeps other ids stable). @internal: set by `render()`; not part of the public contract */
     readonly hashHardware?: boolean;
   },
 ): string {

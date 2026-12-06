@@ -48,8 +48,9 @@ export interface FaceTones {
 }
 
 /**
- * Tones of one hardware chassis (derived per D88). `lit` matches `FaceTones.left`, `shade`
- * matches `right` and `ink` matches `stroke`; `deep` and `bevel` are the extra hardware tones.
+ * Tones of one hardware chassis (derived per D88). `lit`, `shade` and `ink` are derived
+ * from `FaceTones.left`, `right` and `stroke` in derived themes (explicit themes, ink and paper, may differ);
+ * `deep` and `bevel` are the extra hardware tones.
  */
 export interface HardwareTones {
   readonly top: CssColor;
