@@ -84,7 +84,7 @@ export interface HardwareTokens {
 }
 
 export interface ThemeTokens {
-  /** `light` | `dark` | `blueprint` | `mono` | custom id (kebab-case). */
+  /** `light` | `dark` | `blueprint` | `mono` | `ink` | `paper` | custom id (kebab-case). */
   readonly id: string;
   readonly name: string;
   readonly colorScheme: "light" | "dark";

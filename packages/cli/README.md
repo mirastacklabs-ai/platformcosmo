@@ -61,7 +61,7 @@ a PDF:
 | PNG                     | `--png`          |
 | GIF, MP4 (with ffmpeg)  | `--gif`, `--mp4` |
 
-Themes: `light`, `dark`, `blueprint`, `mono` or your own theme file (`--theme`). The same spec and
+Themes: `light`, `dark`, `blueprint`, `mono`, `ink`, `paper` or your own theme file (`--theme`). The same spec and
 options always produce byte-identical files.
 
 ## A spec

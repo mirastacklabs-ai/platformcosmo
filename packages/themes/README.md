@@ -1,6 +1,6 @@
 # @platformcosmo/themes
 
-The four built-in themes: `light` and `dark` (the MIRASTACK LABS brand look: Oswald and JetBrains Mono, teal accents), `blueprint` (blue drafting) and `mono` (greyscale), plus `validateTheme` for custom theme files.
+The six built-in themes: `light` and `dark` (the MIRASTACK LABS brand look: Oswald and JetBrains Mono, teal accents), `blueprint` (blue drafting) and `mono` (greyscale), `ink` (dark monochrome) and `paper` (light technical drawing), plus `validateTheme` for custom theme files.
 
 ```js
 import { render } from "@platformcosmo/core";

@@ -124,8 +124,8 @@ or `npm i -D platformcosmo` and run `pcosmo`. The engine is
 | PNG                     | `--png`          |
 | GIF, MP4 (with ffmpeg)  | `--gif`, `--mp4` |
 
-Themes: `light` and `dark` (the MIRASTACK LABS brand look), `blueprint` (blue drafting) and `mono`
-(greyscale), or your own theme JSON with `--theme <file>`.
+Themes: `light` and `dark` (the MIRASTACK LABS brand look), `blueprint` (blue drafting) `mono`
+(greyscale), `ink` (dark monochrome) and `paper` (light technical drawing), or your own theme JSON with `--theme <file>`.
 
 ## Icons
 
