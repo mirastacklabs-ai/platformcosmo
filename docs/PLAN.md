@@ -152,7 +152,7 @@ in the ground layer, cables depth-sorted with objects, DC particles after object
 - **States:** healthy / degraded / down / highlighted, via CSS classes and color tokens.
 - **Media queries inside the SVG:**
   - `prefers-reduced-motion`: static frame
-  - `prefers-color-scheme`: dark theme
+  - `prefers-color-scheme`: dark theme (`dark` for light themes; `ink` for `paper`)
 - **`--interactive`:** adds a small inline script for Play/Pause/Step. Only works when the SVG is inlined.
 
 ---

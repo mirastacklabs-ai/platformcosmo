@@ -16,6 +16,8 @@ emphasis: the `highlighted` state and power flows and cables.
 | `ink`       | dark   | Near-black greys, teal accent; pairs with `paper`           |
 | `paper`     | light  | Warm off-white, teal accent; pairs with `ink`               |
 
+In a `prefers-color-scheme: dark` viewer, `paper` switches to `ink` and every other light theme to `dark`; dark themes do not switch.
+
 Set one with `canvas.theme` in the spec or `--theme` on the CLI. A custom theme file is validated
 by `validateTheme`; `font.family` (display) is required and `font.mono` (technical text) is
 optional and falls back to `font.family`.

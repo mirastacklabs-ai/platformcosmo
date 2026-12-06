@@ -29,6 +29,7 @@ import { buildScene } from "../scene/index.js";
 import { validate } from "../schema/index.js";
 import { checkSpecImages } from "./boards/index.js";
 import { buildModel, buildModelWithDiagnostics, inputsOf } from "./model.js";
+import { darkPairOf } from "./theme-pair.js";
 
 export { buildModel } from "./model.js";
 export type { ModelInputs } from "./model.js";
@@ -265,11 +266,11 @@ export function createRender(deps: RenderDeps): RenderFn {
           ),
         ]);
       }
+      const pair = darkPairOf(theme);
       const darkTheme =
         options.darkTheme === null
           ? undefined
-          : (options.darkTheme ??
-            (theme.colorScheme === "light" ? options.themes?.get("dark") : undefined));
+          : (options.darkTheme ?? (pair ? options.themes?.get(pair) : undefined));
 
       // Custom themes are untrusted: reject bad values here so emit never throws on user input.
       const themePath = options.theme ? "/theme" : "/canvas/theme";
