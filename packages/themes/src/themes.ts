@@ -90,7 +90,11 @@ function deriveHardware(s: Seed): HardwareTokens {
   const c = tones(m, sh);
   const sub = tones(a, sh);
   const leds = [s.dc.led.ok, s.dc.led.warn, s.dc.led.fail];
-  const dark = mix(m, sh.sink, 0.55);
+  // Darkest-needed recess: first ladder step on which every LED reads at 3:1, else a light recess.
+  const slot =
+    [0.55, 0.65, 0.75]
+      .map((f) => mix(m, sh.sink, f))
+      .find((r) => leds.every((l) => reads(l, r, 3))) ?? mix(m, sh.lift, 0.8);
   return {
     chassis: {
       top: c.top,
@@ -101,7 +105,7 @@ function deriveHardware(s: Seed): HardwareTokens {
       ink: c.stroke,
     },
     subject: { top: sub.top, front: sub.left, side: sub.right, deep: mix(a, sh.sink, 0.6) },
-    slot: leds.every((l) => reads(l, dark, 3)) ? dark : mix(m, sh.lift, 0.8),
+    slot,
     hole: mix(m, sh.sink, 0.75),
     screw: mix(m, sh.sink, 0.3),
     rule: s.text[1],

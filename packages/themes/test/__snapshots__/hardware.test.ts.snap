@@ -65,7 +65,7 @@ exports[`derived hardware tokens > light hardware matches its snapshot 1`] = `
   "ledOn": "#4ade80",
   "rule": "#5e5e5e",
   "screw": "#9d9c97",
-  "slot": "#f8f8f6",
+  "slot": "#545350",
   "subject": {
     "deep": "#06302c",
     "front": "#00695f",
