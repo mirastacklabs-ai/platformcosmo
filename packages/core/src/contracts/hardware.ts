@@ -45,3 +45,6 @@ export type FaceFeature =
   | (FeatureBase & { kind: "port"; port: "rj45" | "qsfp" | "power" });
 
 export type HardwareMaterial = "chassis" | "subject";
+
+/** The level of detail a hardware model is built at. */
+export type DetailLod = "far" | "near" | "open";
