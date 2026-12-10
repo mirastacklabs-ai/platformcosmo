@@ -149,6 +149,24 @@ describe("hardware parts", () => {
     }
   });
 
+  test.each(["cylinder", "hex-prism"] as const)(
+    "a %s part with material renders as without it",
+    (primitive) => {
+      const withMat = (material: boolean): string => {
+        const s = scene();
+        const o0 = s.objects[0]!;
+        const base = { ...o0.parts![0]!, primitive };
+        const part = material
+          ? base
+          : (({ material: _m, bevel: _b, features: _f, ...rest }) => rest)(base);
+        return render({ ...s, objects: [{ ...o0, parts: [part] }, ...s.objects.slice(1)] }, light);
+      };
+      const plain = withMat(false);
+      expect(plain).not.toContain(`${P}-h-chassis`);
+      expect(withMat(true)).toBe(plain);
+    },
+  );
+
   test("custom theme without hardware still renders hardware (SVG and PNG)", async () => {
     const theme = validateTheme(withoutHardware(light)).theme as ThemeTokens;
     expect(theme.hardware).toBeUndefined();

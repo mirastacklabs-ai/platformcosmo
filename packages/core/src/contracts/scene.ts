@@ -60,11 +60,15 @@ export interface ScenePart {
   readonly tone: PartTone;
   readonly state?: ObjectState;
   readonly label?: string;
-  /** Hardware material: the part is drawn with four material tones instead of `tone`. */
+  /**
+   * Hardware material: the part is drawn with four material tones instead of `tone`.
+   * Only box-like primitives (`cube`, `slab`, `platform`) take it; on any other primitive
+   * `material`, `bevel` and `features` are ignored and the part renders with `tone`.
+   */
   readonly material?: HardwareMaterial;
-  /** Edge bevel in tiles; drawn only on a part with `material`. */
+  /** Edge bevel in tiles; drawn only on a box-like part with `material`. */
   readonly bevel?: number;
-  /** Face details, drawn in order on top of the part; only on a part with `material`. */
+  /** Face details, drawn in order on top of the part; only on a box-like part with `material`. */
   readonly features?: readonly FaceFeature[];
   /** Part group the builder came from. */
   readonly group?: string;
