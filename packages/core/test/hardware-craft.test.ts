@@ -77,6 +77,44 @@ describe("craftLint", () => {
     expect(rules([part("a", [...cover(), topEdge], subj)])).toEqual([]);
   });
 
+  test("loose-line: touching another feature is enough", () => {
+    const subj = { material: "subject", group: "g" } as const;
+    const block = feat({ rect: { u: 1, v: 0.5, w: 0.3, h: 0.2 } });
+    const seam = feat({ kind: "seam", along: "u", rect: { u: 1.3, v: 0.6, w: 0.5, h: 0 } });
+    // Start abuts the block; only the far end is loose.
+    expect(rules([part("a", [...cover(), block, seam], subj)])).toEqual(["loose-line"]);
+    const ticks = feat({
+      kind: "ticks",
+      minor: 4,
+      majorEvery: 2,
+      rect: { u: 1, v: 0.1, w: 0.3, h: 0.2 },
+    });
+    const above = feat({ rect: { u: 1, v: 0.3, w: 0.3, h: 0.2 } });
+    expect(rules([part("a", [...cover(), above, ticks], subj)])).toEqual([]);
+  });
+
+  test("loose-line: seam along v", () => {
+    const subj = { material: "subject", group: "g" } as const;
+    const loose = feat({ kind: "seam", along: "v", rect: { u: 1, v: 0.1, w: 0, h: 0.4 } });
+    expect(rules([part("a", [...cover(), loose], subj)])).toEqual(["loose-line", "loose-line"]);
+    const full = feat({ kind: "seam", along: "v", rect: { u: 1, v: 0, w: 0, h: 0.75 } });
+    expect(rules([part("a", [...cover(), full], subj)])).toEqual([]);
+  });
+
+  test("nest must be on the later feature and fully inside the earlier", () => {
+    const subj = { material: "subject", group: "g" } as const;
+    const outer = feat({ rect: { u: 0.6, v: 0.1, w: 0.8, h: 0.5 } });
+    const straddle = feat({
+      kind: "bay",
+      rect: { u: 1.2, v: 0.2, w: 0.4, h: 0.2 },
+      nest: true,
+    });
+    expect(rules([part("a", [...cover(), outer, straddle], subj)])).toEqual(["overlap"]);
+    const inner = feat({ kind: "bay", rect: { u: 0.7, v: 0.2, w: 0.3, h: 0.2 } });
+    const nestedOuter = feat({ rect: { u: 0.6, v: 0.1, w: 0.8, h: 0.5 }, nest: true });
+    expect(rules([part("a", [...cover(), inner, nestedOuter], subj)])).toEqual(["overlap"]);
+  });
+
   test("bare-face at near only", () => {
     const subj = { material: "subject", group: "g" } as const;
     const bare = part("a", [], subj);
