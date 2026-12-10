@@ -2,6 +2,12 @@ import { describe, expect, test } from "vitest";
 import { faceFrame, facePoint, facingTone, faceToneOf, LIGHT } from "../src/geometry/index.js";
 
 describe("facingTone", () => {
+  test("a zero or non-finite normal falls back to shade", () => {
+    expect(facingTone({ x: 0, y: 0, z: 0 })).toBe("shade");
+    expect(facingTone({ x: Number.NaN, y: 0, z: 1 })).toBe("shade");
+    expect(facingTone({ x: 0, y: Number.POSITIVE_INFINITY, z: 0 })).toBe("shade");
+  });
+
   test("maps normals to the four tones", () => {
     expect(facingTone({ x: 0, y: 0, z: 1 })).toBe("top");
     expect(facingTone({ x: 0, y: 1, z: 0 })).toBe("lit");

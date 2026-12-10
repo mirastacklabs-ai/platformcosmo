@@ -8,9 +8,13 @@ export type FourTone = "top" | "lit" | "shade" | "deep";
 
 const TONES: readonly FourTone[] = ["deep", "shade", "lit", "top"];
 
-/** Maps a face normal to one of the four tones by how much it faces the light. */
+/**
+ * Maps a face normal to one of the four tones by how much it faces the light. Precondition: a
+ * finite, non-zero normal. A zero or non-finite one falls back to `"shade"`.
+ */
 export function facingTone(n: Vec3): FourTone {
   const len = Math.hypot(n.x, n.y, n.z);
+  if (!Number.isFinite(len) || len === 0) return "shade";
   const dot = (n.x * LIGHT.x + n.y * LIGHT.y + n.z * LIGHT.z) / len;
   const lit = (dot + 1) / 2;
   return TONES[Math.min(3, Math.floor(lit * 4))] as FourTone;

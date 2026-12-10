@@ -156,6 +156,42 @@ describe("featurePaths", () => {
     expect(p!.d.match(/C/g)).toHaveLength(4);
   });
 
+  test("non-finite rects and parameters draw nothing", () => {
+    const ticks: FaceFeature = {
+      face: "left",
+      rect,
+      role: "rule",
+      kind: "ticks",
+      minor: Number.NaN,
+      majorEvery: 2,
+    };
+    expect(featurePaths(box, ticks, P)).toEqual([]);
+    expect(featurePaths(box, { ...ticks, minor: 0.1, majorEvery: Number.NaN }, P)).toEqual([]);
+    for (const { f } of kinds) {
+      expect(
+        featurePaths(box, { ...f, rect: { ...rect, u: Number.NaN } } as FaceFeature, P),
+      ).toEqual([]);
+      expect(
+        featurePaths(box, { ...f, rect: { ...rect, w: Number.NaN } } as FaceFeature, P),
+      ).toEqual([]);
+    }
+    const slots: FaceFeature = {
+      face: "left",
+      rect,
+      role: "slot",
+      kind: "slots",
+      cols: Number.NaN,
+      rows: 1,
+      round: false,
+    };
+    expect(featurePaths(box, slots, P)).toEqual([]);
+  });
+
+  test("no feature path has empty data", () => {
+    for (const { f } of kinds)
+      for (const p of featurePaths(box, f, P)) expect(p.d.length).toBeGreaterThan(0);
+  });
+
   test("seam fadeEnd marks only the last path", () => {
     const ps = featurePaths(
       box,

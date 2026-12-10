@@ -246,8 +246,21 @@ function portInner(r: FaceRect, port: "rj45" | "qsfp" | "power"): Cmd[] {
   );
 }
 
-/** The paths of one face feature, in paint order. Empty when the rect lies off the face. */
+const finiteFeature = (f: FaceFeature): boolean =>
+  Object.values(f.rect).every(Number.isFinite) &&
+  Object.values(f).every((v) => typeof v !== "number" || Number.isFinite(v));
+
+/**
+ * The paths of one face feature, in paint order. Empty when the rect lies off the face, when the
+ * rect or a numeric parameter is not finite, or when a path would have no data.
+ */
 export function featurePaths(host: Box3, f: FaceFeature, projection: Projection): FeaturePath[] {
+  if (!finiteFeature(f)) return [];
+  const paths = pathsOf(host, f, projection);
+  return paths.some((p) => p.d === "") ? [] : paths;
+}
+
+function pathsOf(host: Box3, f: FaceFeature, projection: Projection): FeaturePath[] {
   const frame = faceFrame(host, f.face);
   const r =
     f.kind === "seam"
