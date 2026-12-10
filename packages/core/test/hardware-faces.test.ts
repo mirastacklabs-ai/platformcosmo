@@ -25,6 +25,12 @@ describe("facingTone", () => {
     expect(faceToneOf("left")).toBe("lit");
     expect(faceToneOf("right")).toBe("shade");
   });
+
+  test("faceToneOf agrees with the tone of the face normal", () => {
+    const box = { origin: { x: 0, y: 0, z: 0 }, size: { x: 2, y: 3, z: 1 } };
+    for (const face of ["left", "right", "top"] as const)
+      expect(faceToneOf(face)).toBe(facingTone(faceFrame(box, face).normal));
+  });
 });
 
 describe("faceFrame", () => {

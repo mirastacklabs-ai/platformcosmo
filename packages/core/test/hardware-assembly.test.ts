@@ -76,7 +76,10 @@ describe("hardware on assembly leaves", () => {
         features: [bay],
       }),
     ]);
-    expect(svg).toContain("pc-h-chassis-lit");
+    // rotate 0: the slope face is named `top` but its normal faces the light as `lit`, so only the
+    // normal-derived rule gives two lit faces and no top face (faceToneOf would give `top`).
+    expect(svg.match(/pc-h-chassis-lit/g)).toHaveLength(2);
+    expect(svg).not.toContain("pc-h-chassis-top");
     expect(svg).not.toContain("pc-hf-bevel");
     expect(svg).not.toContain("pc-hf-slot");
   });

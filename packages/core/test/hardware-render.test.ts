@@ -119,8 +119,8 @@ describe("hardware parts", () => {
     const o0 = s.objects[0]!;
     const part = { ...o0.parts![0]!, features: [fade] };
     const svg = render({ ...s, objects: [{ ...o0, parts: [part] }, ...s.objects.slice(1)] }, light);
-    expect(svg).toMatch(new RegExp(`class="${P}-hl-(ink|rule) ${P}-hl-fade"`));
-    expect(svg).toMatch(new RegExp(`class="${P}-hl-(ink|rule)"`));
+    expect(svg).toContain(`class="${P}-hl-ink ${P}-hl-fade"`);
+    expect(svg).toContain(`class="${P}-hl-ink"`);
   });
 
   test.each([
@@ -195,6 +195,10 @@ describe("hardware parts", () => {
     expect(render(scene(), light, withoutHardware(dark), "raster")).toBe(
       render(scene(), light, undefined, "raster"),
     );
+  });
+
+  test("a dark theme with hardware resets nothing", () => {
+    expect(render(scene(), light, dark)).not.toContain(":initial");
   });
 
   test("the dark block resets hardware vars the dark theme lacks", () => {
