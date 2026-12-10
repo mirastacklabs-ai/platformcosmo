@@ -134,6 +134,22 @@ function clip(r: FaceRect, w: number, h: number): FaceRect | undefined {
   return { u: u0, v: v0, w: u1 - u0, h: v1 - v0 };
 }
 
+/**
+ * A seam is a line: clamp only the along-extent to the face and keep the cross position (the
+ * rect's centre, which must lie on the face). Zero thickness across is valid.
+ */
+function clipSeam(r: FaceRect, along: "u" | "v", w: number, h: number): FaceRect | undefined {
+  const [a, alen, amax, c, clen, cmax] =
+    along === "u" ? [r.u, r.w, w, r.v, r.h, h] : [r.v, r.h, h, r.u, r.w, w];
+  const a0 = Math.max(0, a);
+  const a1 = Math.min(amax, a + alen);
+  const mid = c + clen / 2;
+  if (a1 - a0 <= EPS || mid < 0 || mid > cmax) return undefined;
+  return along === "u"
+    ? { u: a0, v: c, w: a1 - a0, h: clen }
+    : { u: c, v: a0, w: clen, h: a1 - a0 };
+}
+
 const inset = (r: FaceRect, fx: number, fy: number): FaceRect => ({
   u: r.u + r.w * fx,
   v: r.v + r.h * fy,
@@ -233,7 +249,10 @@ function portInner(r: FaceRect, port: "rj45" | "qsfp" | "power"): Cmd[] {
 /** The paths of one face feature, in paint order. Empty when the rect lies off the face. */
 export function featurePaths(host: Box3, f: FaceFeature, projection: Projection): FeaturePath[] {
   const frame = faceFrame(host, f.face);
-  const r = clip(f.rect, frame.width, frame.height);
+  const r =
+    f.kind === "seam"
+      ? clipSeam(f.rect, f.along, frame.width, frame.height)
+      : clip(f.rect, frame.width, frame.height);
   if (!r) return [];
   const m = new Mapper(frame, projection);
   const fill = (role: FeatureRole, cmds: readonly Cmd[]): FeaturePath => ({

@@ -123,6 +123,32 @@ describe("hardware parts", () => {
     expect(svg).toMatch(new RegExp(`class="${P}-hl-(ink|rule)"`));
   });
 
+  test.each([
+    { name: "h:0 along u", rect: { u: 0.1, v: 0.5, w: 1.5, h: 0 }, along: "u" as const },
+    { name: "w:0 along v", rect: { u: 1, v: 0.1, w: 0, h: 0.6 }, along: "v" as const },
+  ])("a zero-thickness seam ($name) draws a line", ({ rect: r, along }) => {
+    for (const fadeEnd of [false, true]) {
+      const seam: FaceFeature = {
+        face: "left",
+        rect: r,
+        role: "ink",
+        kind: "seam",
+        along,
+        fadeEnd,
+      };
+      const s = scene();
+      const o0 = s.objects[0]!;
+      const part = { ...o0.parts![0]!, features: [seam] };
+      const svg = render(
+        { ...s, objects: [{ ...o0, parts: [part] }, ...s.objects.slice(1)] },
+        light,
+      );
+      const m = new RegExp(`<path[^>]*class="${P}-hl-ink"[^>]*d="(M[^"]+)"`).exec(svg);
+      expect(m?.[1]).toMatch(/^M[\d. -]+L[\d. -]+/);
+      if (fadeEnd) expect(svg).toContain(`${P}-hl-ink ${P}-hl-fade`);
+    }
+  });
+
   test("custom theme without hardware still renders hardware (SVG and PNG)", async () => {
     const theme = validateTheme(withoutHardware(light)).theme as ThemeTokens;
     expect(theme.hardware).toBeUndefined();
