@@ -64,13 +64,15 @@ export interface ScenePart {
    * Hardware material: the part is drawn with four material tones instead of `tone`.
    * Only box-like primitives (`cube`, `slab`, `platform`) take it; on any other primitive
    * `material`, `bevel` and `features` are ignored and the part renders with `tone`.
+   * With both `tone: "led"` and `material`, the material wins and its faces get no LED class;
+   * draw an LED as a `led` feature instead.
    */
   readonly material?: HardwareMaterial;
   /** Edge bevel in tiles; drawn only on a box-like part with `material`. */
   readonly bevel?: number;
   /** Face details, drawn in order on top of the part; only on a box-like part with `material`. */
   readonly features?: readonly FaceFeature[];
-  /** Part group the builder came from. */
+  /** Grouping key for craft-lint subject-count: parts sharing it count as one subject. */
   readonly group?: string;
 }
 

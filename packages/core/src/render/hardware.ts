@@ -9,7 +9,10 @@ import { h } from "../emit/xml.js";
 import type { FourTone } from "../geometry/index.js";
 import { bevelPath, featurePaths } from "../geometry/index.js";
 
-/** Class of a hardware face: the material's tone, no id. */
+/**
+ * Class of a hardware face: the material's tone. Scene-part hardware faces carry no face `id`
+ * (Task 7 brief); assembly hardware faces keep theirs, because assembly faces are addressed by id.
+ */
 export function hardwareFaceClass(P: string, material: HardwareMaterial, tone: FourTone): string {
   return `${P}-hface ${P}-h-${material}-${tone}`;
 }

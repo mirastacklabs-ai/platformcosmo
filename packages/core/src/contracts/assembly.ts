@@ -122,7 +122,8 @@ export interface PartPrimitive {
   /**
    * Hardware material: the primitive is drawn with four material tones instead of `tone`
    * (`color` is ignored). Applies to `box`, `plate`, `card` and `wedge`; a wedge takes each
-   * face's tone from its normal. Ignored on other kinds.
+   * face's tone from its normal. Ignored on other kinds. With both `tone: "led"` and `material`,
+   * the material wins and its faces get no LED class; draw an LED as a `led` feature instead.
    */
   readonly material?: HardwareMaterial;
   /** Edge bevel in tiles. Drawn only on a `box`, `plate` or `card` with `material`; ignored elsewhere. */

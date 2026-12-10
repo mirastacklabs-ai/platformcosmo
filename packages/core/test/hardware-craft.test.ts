@@ -68,7 +68,7 @@ describe("craftLint", () => {
     expect(rules([part("a", [...cover(), edge], subj)])).toEqual([]);
     const ticks = feat({
       kind: "ticks",
-      minor: 4,
+      minor: 0.25,
       majorEvery: 2,
       rect: { u: 1, v: 0.3, w: 0.5, h: 0.2 },
     });
@@ -85,7 +85,7 @@ describe("craftLint", () => {
     expect(rules([part("a", [...cover(), block, seam], subj)])).toEqual(["loose-line"]);
     const ticks = feat({
       kind: "ticks",
-      minor: 4,
+      minor: 0.25,
       majorEvery: 2,
       rect: { u: 1, v: 0.1, w: 0.3, h: 0.2 },
     });
