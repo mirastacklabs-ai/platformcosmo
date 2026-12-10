@@ -153,12 +153,9 @@ describe("hardware parts", () => {
     "a %s part with material renders as without it",
     (primitive) => {
       const withMat = (material: boolean): string => {
-        const s = scene();
+        const s = scene("healthy", material);
         const o0 = s.objects[0]!;
-        const base = { ...o0.parts![0]!, primitive };
-        const part = material
-          ? base
-          : (({ material: _m, bevel: _b, features: _f, ...rest }) => rest)(base);
+        const part = { ...o0.parts![0]!, primitive };
         return render({ ...s, objects: [{ ...o0, parts: [part] }, ...s.objects.slice(1)] }, light);
       };
       const plain = withMat(false);
