@@ -1,4 +1,5 @@
-import type { ThemeTokens } from "../contracts/index.js";
+import type { FeatureRole, ThemeTokens } from "../contracts/index.js";
+import type { FourTone } from "../geometry/faces.js";
 
 /**
  * Theme tokens to CSS (contracts/theme.ts naming rule): `--pc-` + token path joined by `-`,
@@ -127,20 +128,6 @@ export function stripAtRules(css: string, names: readonly string[]): string {
   return out;
 }
 
-type FourTone = "top" | "lit" | "shade" | "deep";
-type HwRole =
-  | "deep"
-  | "bevel"
-  | "slot"
-  | "hole"
-  | "screw"
-  | "rule"
-  | "ink"
-  | "subject"
-  | "led"
-  | "led-on"
-  | "led-off";
-
 /** `var(--pc-hardware-<name>, var(--pc-<fallback>))`: custom themes without `hardware` still draw. */
 const hwVar = (name: string, fallback: string): string =>
   `var(--pc-hardware-${name},var(--pc-${fallback}))`;
@@ -162,7 +149,7 @@ const HW_FACE = {
 } as const;
 
 /** Feature role: hardware token name and parts fallback (fill of `hf-`, stroke of `hl-`). */
-const HW_FILL: Record<HwRole, readonly [string, string]> = {
+const HW_FILL: Record<FeatureRole, readonly [string, string]> = {
   deep: ["chassis-deep", "parts-base-right"],
   bevel: ["chassis-bevel", "parts-metal-top"],
   slot: ["slot", "parts-base-left"],
@@ -171,6 +158,8 @@ const HW_FILL: Record<HwRole, readonly [string, string]> = {
   rule: ["rule", "parts-metal-stroke"],
   ink: ["chassis-ink", "parts-metal-stroke"],
   subject: ["subject-front", "parts-accent-left"],
+  // Unreachable for `hf-led` (matched earlier in ruleFor): the `led` role follows the object
+  // state colours (`--pc-dc-led-*`, D14), not `hardware.ledOn`. Kept so every role has an entry.
   led: ["ledOn", "dc-led-ok"],
   "led-on": ["ledOn", "dc-led-ok"],
   "led-off": ["ledOff", "parts-base-right"],
@@ -199,11 +188,11 @@ export function ruleFor(token: string): string | undefined {
   }
   if (token === "hf-led") return `fill:${v("dc-led-ok")};stroke:none`;
   if ((m = /^hf-([a-z-]+)$/.exec(token)) && Object.hasOwn(HW_FILL, m[1] ?? "")) {
-    const [hwName, fb] = HW_FILL[m[1] as HwRole];
+    const [hwName, fb] = HW_FILL[m[1] as FeatureRole];
     return `fill:${hwVar(hwName, fb)};stroke:none`;
   }
   if ((m = /^hl-([a-z-]+)$/.exec(token)) && Object.hasOwn(HW_FILL, m[1] ?? "")) {
-    const [hwName, fb] = HW_FILL[m[1] as HwRole];
+    const [hwName, fb] = HW_FILL[m[1] as FeatureRole];
     return `fill:none;stroke:${hwVar(hwName, fb)};stroke-width:0.6;stroke-linecap:round`;
   }
   if (token === "hl-fade") return "stroke-opacity:0.35";
