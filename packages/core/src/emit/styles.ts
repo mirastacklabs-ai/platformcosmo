@@ -86,7 +86,7 @@ export function dropHardwareVars(vars: ReadonlyMap<string, string>): Map<string,
  * values (raster target). An unknown variable uses its fallback, or throws without one.
  */
 export function inlineVars(css: string, vars: ReadonlyMap<string, string>): string {
-  const re = /var\(\s*(--pc-[A-Za-z0-9-]+)\s*(?:,\s*([^()]*?)\s*)?\)/g;
+  const re = /var\(\s*(--pc-[A-Za-z0-9-]+)\s*(?:,\s*((?:[^()]|\([^()]*\))*?)\s*)?\)/g;
   let out = css;
   // Repeat so a variable nested in a fallback is resolved too.
   for (let i = 0; i < 4; i++) {

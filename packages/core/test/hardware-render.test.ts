@@ -162,6 +162,23 @@ describe("hardware parts", () => {
     expect(png.length).toBeGreaterThan(100);
   });
 
+  test("raster inlines a nested hardware fallback whose theme value is a functional colour", () => {
+    const c = structuredClone(withoutHardware(light)) as ThemeTokens;
+    const tones = (c.parts as unknown as Record<string, Record<string, string>>)["metal"]!;
+    tones["top"] = "rgb(10, 20, 30)";
+    tones["left"] = "rgba(40, 50, 60, 0.9)";
+    const raster = render(scene(), c, undefined, "raster");
+    expect(raster).not.toContain("var(");
+    expect(raster).toContain("rgb(10, 20, 30)");
+    expect(raster).toContain("rgba(40, 50, 60, 0.9)");
+  });
+
+  test("raster output for light does not depend on the dark theme", () => {
+    expect(render(scene(), light, withoutHardware(dark), "raster")).toBe(
+      render(scene(), light, undefined, "raster"),
+    );
+  });
+
   test("the dark block resets hardware vars the dark theme lacks", () => {
     const customDark = withoutHardware(dark);
     const svg = render(scene(), light, customDark);
