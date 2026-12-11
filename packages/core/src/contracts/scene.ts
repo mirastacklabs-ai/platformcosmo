@@ -19,7 +19,7 @@ import type { SpecFlowKind, SpecNodeType, SpecState } from "../schema/types.gen.
 import type { SceneAssemblies } from "./assembly.js";
 import type { Diagnostic } from "./diagnostics.js";
 import type { Box3, PrimitiveKind, Vec3 } from "./geometry.js";
-import type { FaceFeature, FinSpec, HardwareMaterial } from "./hardware.js";
+import type { FaceFeature, FinSpec, HardwareMaterial, SceneHardware } from "./hardware.js";
 
 /** Theme palette bucket for a node (PLAN §8 semantic type families, plus DC). */
 export type NodeCategory =
@@ -122,6 +122,8 @@ export interface SceneObject {
   readonly state: ObjectState;
   /** Composite sub-solids, world space, already in back-to-front order within the object. */
   readonly parts?: readonly ScenePart[];
+  /** Set when `parts` is a hardware model (hardware-detail milestone). */
+  readonly hardware?: SceneHardware;
   /** Named attachment points for edges and cables (e.g. `power-a`, `net-0`), world space. */
   readonly ports?: Readonly<Record<string, Vec3>>;
 }

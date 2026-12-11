@@ -22,6 +22,7 @@ import type {
 } from "./assembly.js";
 import type { Diagnostic } from "./diagnostics.js";
 import type { Box3, Vec3 } from "./geometry.js";
+import type { HardwareModels } from "./hardware.js";
 import type { SceneEdge, SceneFlow, SceneGroup, SceneObject, ScenePart } from "./scene.js";
 
 export type DcCategory =
@@ -143,4 +144,6 @@ export interface DcPack {
   slotHosts?(spec: PlatformCosmoSpec, fragment: DcSceneFragment): readonly CloseupHost[];
   /** `dc:` part shapes (rack devices usable inside any assembly). */
   readonly shapes?: PartShapePack;
+  /** Hardware models for nodes and DC equipment (hardware-detail milestone). Absent: none. */
+  readonly hardware?: HardwareModels;
 }

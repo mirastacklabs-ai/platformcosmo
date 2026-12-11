@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import type {
   Box3,
+  DetailLod,
   Diagnostic,
+  HardwareModels,
   EdgePath,
   FontMode,
   HardwareMaterial,
@@ -70,6 +72,18 @@ export interface ModelInputs {
    * @internal
    */
   readonly inlineShared?: boolean;
+  /** Hardware models of the DC pack, for the stages that build or step down models. */
+  readonly hardware?: HardwareModels;
+  /**
+   * Internal: the detail step (a count) applied to hardware models.
+   * @internal
+   */
+  readonly lodStep?: number;
+  /**
+   * Internal: per-object detail overrides, by object id.
+   * @internal
+   */
+  readonly lodOverrides?: ReadonlyMap<string, DetailLod>;
 }
 
 export interface BuiltModel {

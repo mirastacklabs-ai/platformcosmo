@@ -28,6 +28,7 @@ import { optimize } from "../optimize/index.js";
 import { buildScene } from "../scene/index.js";
 import { validate } from "../schema/index.js";
 import { checkSpecImages } from "./boards/index.js";
+import { mayDrawHardware } from "./hardware.js";
 import { buildModel, buildModelWithDiagnostics, inputsOf } from "./model.js";
 import { darkPairOf } from "./theme-pair.js";
 
@@ -327,6 +328,7 @@ export function createRender(deps: RenderDeps): RenderFn {
           font,
           speed,
           optimize: doOptimize,
+          ...(mayDrawHardware(scene) ? { hashHardware: true } : {}),
           ...(motion === "css" ? { motion } : {}),
           // Schema 1.2.0 only (1.1 specs declare no images): other image bytes, other ids.
           ...(parsed.images !== undefined
@@ -344,6 +346,7 @@ export function createRender(deps: RenderDeps): RenderFn {
         ...(darkTheme ? { darkTheme } : {}),
         font,
         prefix,
+        ...(options.dc?.hardware ? { hardware: options.dc.hardware } : {}),
         ...(options.icons ? { icons: options.icons } : {}),
         ...(parsed.figures !== undefined ||
         parsed.storyboards !== undefined ||
