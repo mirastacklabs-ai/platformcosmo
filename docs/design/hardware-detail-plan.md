@@ -10,6 +10,17 @@
 
 **Spec:** docs/design/hardware-detail.md
 
+> **Status (2026-12-11):** PR1 (#160), PR2 (#162) and PR3 (#163) are merged. PR4 is in progress on
+> `feat/hardware-detail-pr4`:
+>
+> - Tasks 13–16 are reviewed and committed there.
+> - Task 15b is an added core fix: face features follow quarter-turned assembly frames.
+> - Task 17 is a paused WIP commit that still needs verification.
+>
+> The checkboxes below mark committed work. Rulings and the per-task review log are kept by the
+> orchestrator outside git; the decisions that change scope are summarised in `HANDOFF.md`
+> ("Hardware detail milestone").
+
 ## Global Constraints
 
 - Determinism (D5): the same spec gives byte-identical SVG; no randomness, no time or locale dependence; ids and hashes come only from spec and content.
@@ -78,7 +89,7 @@ Ends green with: new `ink`/`paper` themes, derived hardware tokens in every them
   - `dropHardwareVars(vars: ReadonlyMap<string, string>): Map<string, string>` and `usesHardware(prefix: string, used: ReadonlySet<string>): boolean` (true when any class starts with `${prefix}-h-`, `${prefix}-hf-` or `${prefix}-hl-`) in `emit/styles.ts`
   - `defaultIdPrefix(spec, options & { readonly hashHardware?: boolean })`: `theme.hardware` and `darkTheme.hardware` are removed from the hashed object unless `hashHardware === true`
 
-- [ ] **Step 1: Write the failing test** `packages/core/test/hardware-tokens.test.ts`
+- [x] **Step 1: Write the failing test** `packages/core/test/hardware-tokens.test.ts`
 
 ```ts
 const HW: HardwareTokens = {
@@ -128,10 +139,10 @@ test("usesHardware matches only hardware class tokens", () => {
 });
 ```
 
-- [ ] **Step 2: Run it.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/hardware-tokens.test.ts` — Expected: FAIL (`HardwareTokens`/`usesHardware` not exported; type errors on `hardware`).
-- [ ] **Step 3: Implement.** Add the types (doc comment: tones derive per D88; `lit`≙`FaceTones.left`, `shade`≙`right`, `ink`≙`stroke`). In emit, after the class scan, `const rootVars = usesHardware(prefix, used) ? vars : dropHardwareVars(vars)`; use `rootVars` in `rootRule` and in `varDiff(rootVars, darkVars)` with the same filter on the dark vars; raster inlining keeps the full `vars`. In `defaultIdPrefix`, strip `hardware` from `theme`/`darkTheme` before hashing unless `hashHardware`. `FaceTones` is unchanged.
-- [ ] **Step 4: Run it.** Same command — Expected: PASS; also `scripts/pc exec vitest run packages/core/test/emit.test.ts packages/core/test/render.test.ts` PASS unchanged.
-- [ ] **Step 5: Commit.** `git add packages/core/src/contracts/theme.ts packages/core/src/emit/styles.ts packages/core/src/emit/index.ts packages/core/src/render/index.ts packages/core/test/hardware-tokens.test.ts` then `git commit -s -m "feat(core): optional hardware theme tokens, emitted and hashed only when drawn"`
+- [x] **Step 2: Run it.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/hardware-tokens.test.ts` — Expected: FAIL (`HardwareTokens`/`usesHardware` not exported; type errors on `hardware`).
+- [x] **Step 3: Implement.** Add the types (doc comment: tones derive per D88; `lit`≙`FaceTones.left`, `shade`≙`right`, `ink`≙`stroke`). In emit, after the class scan, `const rootVars = usesHardware(prefix, used) ? vars : dropHardwareVars(vars)`; use `rootVars` in `rootRule` and in `varDiff(rootVars, darkVars)` with the same filter on the dark vars; raster inlining keeps the full `vars`. In `defaultIdPrefix`, strip `hardware` from `theme`/`darkTheme` before hashing unless `hashHardware`. `FaceTones` is unchanged.
+- [x] **Step 4: Run it.** Same command — Expected: PASS; also `scripts/pc exec vitest run packages/core/test/emit.test.ts packages/core/test/render.test.ts` PASS unchanged.
+- [x] **Step 5: Commit.** `git add packages/core/src/contracts/theme.ts packages/core/src/emit/styles.ts packages/core/src/emit/index.ts packages/core/src/render/index.ts packages/core/test/hardware-tokens.test.ts` then `git commit -s -m "feat(core): optional hardware theme tokens, emitted and hashed only when drawn"`
 
 ### Task 2: Derived hardware tokens in every built-in theme, validated when present
 
@@ -162,7 +173,7 @@ Derivation (m = `s.parts.metal`, a = `s.parts.accent`, sh = `s.shade`):
 
 `Seed` gains `readonly hardware?: HardwareTokens`; `build()` uses `s.hardware ?? deriveHardware(s)` (Task 3 sets it for `ink`/`paper`).
 
-- [ ] **Step 1: Write the failing tests.** In `themes.test.ts`, change the snapshot test body to `expect(withoutHardware(themeRegistry.get(id))).toMatchSnapshot()` (`withoutHardware` = shallow copy minus `hardware`, defined in the test file) and do **not** update the snapshot file: that is the pin that existing token values never move. In `hardware.test.ts`:
+- [x] **Step 1: Write the failing tests.** In `themes.test.ts`, change the snapshot test body to `expect(withoutHardware(themeRegistry.get(id))).toMatchSnapshot()` (`withoutHardware` = shallow copy minus `hardware`, defined in the test file) and do **not** update the snapshot file: that is the pin that existing token values never move. In `hardware.test.ts`:
 
 ```ts
 it("derives light hardware from parts.metal and parts.accent", () => {
@@ -200,10 +211,10 @@ it("hardware is validated when present", () => {
 });
 ```
 
-- [ ] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/themes/test` — Expected: FAIL (`hardware` undefined; validator reports `theme/unknown-key` `/hardware`).
-- [ ] **Step 3: Implement** `deriveHardware` per the table and the validator shape. The existing "requires every token" test keeps passing because a present block requires all its leaves.
-- [ ] **Step 4: Run.** Same command — Expected: PASS, with only new snapshot entries written (`git diff --stat` shows the existing entries untouched).
-- [ ] **Step 5: Commit.** `git add packages/themes/src/themes.ts packages/themes/src/validate.ts packages/themes/test/themes.test.ts packages/themes/test/hardware.test.ts packages/themes/test/__snapshots__/hardware.test.ts.snap` then `git commit -s -m "feat(themes): derive hardware tone roles for the built-in themes"`
+- [x] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/themes/test` — Expected: FAIL (`hardware` undefined; validator reports `theme/unknown-key` `/hardware`).
+- [x] **Step 3: Implement** `deriveHardware` per the table and the validator shape. The existing "requires every token" test keeps passing because a present block requires all its leaves.
+- [x] **Step 4: Run.** Same command — Expected: PASS, with only new snapshot entries written (`git diff --stat` shows the existing entries untouched).
+- [x] **Step 5: Commit.** `git add packages/themes/src/themes.ts packages/themes/src/validate.ts packages/themes/test/themes.test.ts packages/themes/test/hardware.test.ts packages/themes/test/__snapshots__/hardware.test.ts.snap` then `git commit -s -m "feat(themes): derive hardware tone roles for the built-in themes"`
 
 ### Task 3: The `ink` and `paper` themes, schema 1.3.0 theme enum, CLI names
 
@@ -238,11 +249,11 @@ Seeds (from the mockups; every other `Seed` field copies `dark` for ink and `lig
 
 (Hardware columns in `HardwareTones`/`SubjectTones` field order; a row lists only the keys it overrides.) If a contrast test fails, change only the failing seed value and name it in the commit body.
 
-- [ ] **Step 1: Write failing tests** in `ink-paper.test.ts`: `themeNames` equals the six names in order; `ink.colorScheme === "dark"`, `paper.colorScheme === "light"`; `ink.hardware` and `paper.hardware` equal the table; `ink.flows.normal === "#2ee6c8"`; `paper.background === "#f3f1ec"`; snapshots of both themes. In `commands.test.ts`: `pcosmo build <mini spec> --theme ink` exits 0 and the SVG root contains `--pc-background:#121212`. The existing `index.test.ts` "theme names match the schema canvas.theme enum" and every contrast suite now run for `ink`/`paper` too.
-- [ ] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/themes/test packages/cli/test/commands.test.ts` — Expected: FAIL (unknown theme `ink`; enum mismatch).
-- [ ] **Step 3: Implement** seeds, names, schema enum (`["light", "dark", "blueprint", "mono", "ink", "paper"]`, description lists all six), `x-revision` `1.3.0`, then `scripts/pc gen:types`. Grep tests for `"1.2.0"` used as the _current_ revision and update only those. Docs list the two themes and their pairing.
-- [ ] **Step 4: Run.** Same command plus `scripts/pc exec vitest run packages/core/test/schema.test.ts packages/core/test/render.test.ts` — Expected: PASS.
-- [ ] **Step 5: Commit.** `git add packages/core/src/contracts/theme.ts packages/themes/src/themes.ts packages/themes/src/index.ts packages/themes/test/ink-paper.test.ts packages/themes/test/__snapshots__/ink-paper.test.ts.snap schema/v1.json packages/core/src/schema/types.gen.ts packages/cli/src/common.ts packages/cli/src/commands/build.ts packages/cli/test/commands.test.ts docs/guide/themes.md docs/guide/cli.md` then `git commit -s -m "feat(themes): add the ink and paper themes (schema 1.3.0)"`
+- [x] **Step 1: Write failing tests** in `ink-paper.test.ts`: `themeNames` equals the six names in order; `ink.colorScheme === "dark"`, `paper.colorScheme === "light"`; `ink.hardware` and `paper.hardware` equal the table; `ink.flows.normal === "#2ee6c8"`; `paper.background === "#f3f1ec"`; snapshots of both themes. In `commands.test.ts`: `pcosmo build <mini spec> --theme ink` exits 0 and the SVG root contains `--pc-background:#121212`. The existing `index.test.ts` "theme names match the schema canvas.theme enum" and every contrast suite now run for `ink`/`paper` too.
+- [x] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/themes/test packages/cli/test/commands.test.ts` — Expected: FAIL (unknown theme `ink`; enum mismatch).
+- [x] **Step 3: Implement** seeds, names, schema enum (`["light", "dark", "blueprint", "mono", "ink", "paper"]`, description lists all six), `x-revision` `1.3.0`, then `scripts/pc gen:types`. Grep tests for `"1.2.0"` used as the _current_ revision and update only those. Docs list the two themes and their pairing.
+- [x] **Step 4: Run.** Same command plus `scripts/pc exec vitest run packages/core/test/schema.test.ts packages/core/test/render.test.ts` — Expected: PASS.
+- [x] **Step 5: Commit.** `git add packages/core/src/contracts/theme.ts packages/themes/src/themes.ts packages/themes/src/index.ts packages/themes/test/ink-paper.test.ts packages/themes/test/__snapshots__/ink-paper.test.ts.snap schema/v1.json packages/core/src/schema/types.gen.ts packages/cli/src/common.ts packages/cli/src/commands/build.ts packages/cli/test/commands.test.ts docs/guide/themes.md docs/guide/cli.md` then `git commit -s -m "feat(themes): add the ink and paper themes (schema 1.3.0)"`
 
 ### Task 4: `paper` pairs with `ink` for `prefers-color-scheme`; decision D88
 
@@ -258,18 +269,18 @@ Seeds (from the mockups; every other `Seed` field copies `dark` for ink and `lig
 - Consumes: `ThemeTokens`, `RenderOptions.themes`.
 - Produces: `darkPairOf(theme: ThemeTokens): ThemeId | undefined` — `"ink"` when `theme.id === "paper"`, `"dark"` for any other `colorScheme: "light"` theme, `undefined` for dark themes.
 
-- [ ] **Step 1: Write failing tests:** `darkPairOf` returns `ink` for paper, `dark` for light and mono, `undefined` for dark, ink, blueprint. Rendering a minimal spec with `canvas.theme: "paper"` and `themes: themeRegistry` gives one `@media (prefers-color-scheme:dark)` block containing `--pc-background:#121212`; `ink` gives none; `light` output is byte-identical to the same render with `darkTheme: themeRegistry.get("dark")` passed explicitly.
-- [ ] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/theme-pairs.test.ts` — Expected: FAIL (module missing; paper gets `dark`).
-- [ ] **Step 3: Implement** and use it: `options.darkTheme ?? (pair ? options.themes?.get(pair) : undefined)`. Append to `DECISIONS.md`:
+- [x] **Step 1: Write failing tests:** `darkPairOf` returns `ink` for paper, `dark` for light and mono, `undefined` for dark, ink, blueprint. Rendering a minimal spec with `canvas.theme: "paper"` and `themes: themeRegistry` gives one `@media (prefers-color-scheme:dark)` block containing `--pc-background:#121212`; `ink` gives none; `light` output is byte-identical to the same render with `darkTheme: themeRegistry.get("dark")` passed explicitly.
+- [x] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/theme-pairs.test.ts` — Expected: FAIL (module missing; paper gets `dark`).
+- [x] **Step 3: Implement** and use it: `options.darkTheme ?? (pair ? options.themes?.get(pair) : undefined)`. Append to `DECISIONS.md`:
       `| D88 | <today> | Hardware tone roles live in an optional ThemeTokens.hardware block (chassis top/lit/shade/deep/bevel/ink, subject top/front/side/deep, slot, hole, screw, rule, ledOn, ledOff), derived by build() for light/dark/blueprint/mono and seeded from the mockups for ink (dark) and paper (light); --pc-hardware-* vars are emitted and hashed into the id prefix only when a hardware class is drawn; paper takes ink as its prefers-color-scheme: dark override; supersedes D60's "no theme token changes" | grow FaceTones in place | Growing FaceTones changes every output's bytes and breaks existing custom theme files |`
       then `scripts/pc exec prettier --write DECISIONS.md`.
-- [ ] **Step 4: Run.** Same command — Expected: PASS.
-- [ ] **Step 5: Commit.** `git add packages/core/src/render/theme-pair.ts packages/core/src/render/index.ts packages/core/test/theme-pairs.test.ts DECISIONS.md docs/PLAN.md docs/guide/themes.md` then `git commit -s -m "feat(core): paper pairs with ink for prefers-color-scheme (D88)"`
+- [x] **Step 4: Run.** Same command — Expected: PASS.
+- [x] **Step 5: Commit.** `git add packages/core/src/render/theme-pair.ts packages/core/src/render/index.ts packages/core/test/theme-pairs.test.ts DECISIONS.md docs/PLAN.md docs/guide/themes.md` then `git commit -s -m "feat(core): paper pairs with ink for prefers-color-scheme (D88)"`
 
 ### PR1 gate
 
-- [ ] `scripts/pc run bundle:plugin`; `git add plugin/bin/pcosmo.mjs plugin/THIRD_PARTY_NOTICES.md`; `git commit -s -m "build(plugin): rebundle"`.
-- [ ] `scripts/pc run ci`, `scripts/pc run check:gallery`, `scripts/pc run visual` — Expected: all PASS with **no** gallery or golden change (any diff is a bug in Task 1's gating).
+- [x] `scripts/pc run bundle:plugin`; `git add plugin/bin/pcosmo.mjs plugin/THIRD_PARTY_NOTICES.md`; `git commit -s -m "build(plugin): rebundle"`.
+- [x] `scripts/pc run ci`, `scripts/pc run check:gallery`, `scripts/pc run visual` — Expected: all PASS with **no** gallery or golden change (any diff is a bug in Task 1's gating).
 
 ---
 
@@ -297,7 +308,7 @@ Algorithm (`facingTone`): normalise `n`; `lit = (n·LIGHT + 1) / 2`; `b = Math.m
 
 Frames (o = origin, s = size): `left` (+y, the front): origin `(o.x, o.y+s.y, o.z)`, u `+x`, v `+z`, width `s.x`, height `s.z`; `right` (+x): origin `(o.x+s.x, o.y+s.y, o.z)`, u `−y`, v `+z`, width `s.y`, height `s.z`; `top`: origin `(o.x, o.y+s.y, o.z+s.z)`, u `+x`, v `−y`, width `s.x`, height `s.y` (v = 0 is the front-top edge).
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
 
 ```ts
 expect(facingTone({ x: 0, y: 0, z: 1 })).toBe("top");
@@ -333,10 +344,10 @@ expect(faceFrame(b, "top")).toEqual({
 expect(facePoint(faceFrame(b, "left"), 0.5, 0.25)).toEqual({ x: 1.5, y: 5, z: 0.25 });
 ```
 
-- [ ] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/hardware-faces.test.ts` — Expected: FAIL (module missing).
-- [ ] **Step 3: Implement** the signatures above.
-- [ ] **Step 4: Run.** Same — Expected: PASS.
-- [ ] **Step 5: Commit.** `git add packages/core/src/geometry/faces.ts packages/core/src/geometry/index.ts packages/core/test/hardware-faces.test.ts` then `git commit -s -m "feat(core): face frames and the four-tone facing rule"`
+- [x] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/hardware-faces.test.ts` — Expected: FAIL (module missing).
+- [x] **Step 3: Implement** the signatures above.
+- [x] **Step 4: Run.** Same — Expected: PASS.
+- [x] **Step 5: Commit.** `git add packages/core/src/geometry/faces.ts packages/core/src/geometry/index.ts packages/core/test/hardware-faces.test.ts` then `git commit -s -m "feat(core): face frames and the four-tone facing rule"`
 
 ### Task 6: Face-feature contract and geometry for all twelve kinds
 
@@ -364,11 +375,11 @@ Paths per kind (fill unless marked line): inset → (role), (`deep`, line: top +
 
 Algorithm (`ellipsePath`, the only one the tests don't fix): the projection is affine, so a circle on a face maps to the affine image of the unit circle's four-cubic Bézier approximation (k = 0.5523): with `U = proj(r·u)`, `V = proj(r·v)` as screen vectors from the centre `C`, emit `M C+U`, then `C (C+U+kV) (C+kU+V) (C+V)` and the three rotations, `Z`. All numbers through `fmt`.
 
-- [ ] **Step 1: Write failing tests:** per kind, the roles and `line` flags listed above in order (12 `test.each` rows); `slots` 4×1 gives one path with 4 `M`; `screw` path has exactly 4 `C`; every coordinate of every path lies inside the projected face polygon (point-in-convex-polygon, tolerance 0.01) for rects that fit; a rect overhanging the face (`u: 1.8, w: 0.5` on width 2) is clipped (max u = 2 after inverse mapping); a fully outside rect gives `[]`; `bevelPath(b, 0.02, P)` is a 4-point closed path on the left face's top band; two calls give identical strings.
-- [ ] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/hardware-features.test.ts` — Expected: FAIL (module missing).
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run.** Same — Expected: PASS.
-- [ ] **Step 5: Commit.** `git add packages/core/src/contracts/hardware.ts packages/core/src/contracts/index.ts packages/core/src/geometry/features.ts packages/core/src/geometry/index.ts packages/core/test/hardware-features.test.ts` then `git commit -s -m "feat(core): face-feature geometry for twelve feature kinds"`
+- [x] **Step 1: Write failing tests:** per kind, the roles and `line` flags listed above in order (12 `test.each` rows); `slots` 4×1 gives one path with 4 `M`; `screw` path has exactly 4 `C`; every coordinate of every path lies inside the projected face polygon (point-in-convex-polygon, tolerance 0.01) for rects that fit; a rect overhanging the face (`u: 1.8, w: 0.5` on width 2) is clipped (max u = 2 after inverse mapping); a fully outside rect gives `[]`; `bevelPath(b, 0.02, P)` is a 4-point closed path on the left face's top band; two calls give identical strings.
+- [x] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/hardware-features.test.ts` — Expected: FAIL (module missing).
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run.** Same — Expected: PASS.
+- [x] **Step 5: Commit.** `git add packages/core/src/contracts/hardware.ts packages/core/src/contracts/index.ts packages/core/src/geometry/features.ts packages/core/src/geometry/index.ts packages/core/test/hardware-features.test.ts` then `git commit -s -m "feat(core): face-feature geometry for twelve feature kinds"`
 
 ### Task 7: Draw hardware parts: material tones, bevels, feature runs, CSS with fallbacks
 
@@ -398,16 +409,16 @@ CSS (each `var` falls back so pre-1.3.0 custom themes work):
 | `hl-<role>`                                                                               | `fill:none;stroke:<same var as hf-<role>, or chassis-ink for ink and rule for rule>;stroke-width:0.6;stroke-linecap:round`                                                                                                                                                                    |
 | `hl-fade`                                                                                 | `stroke-opacity:0.35`                                                                                                                                                                                                                                                                         |
 
-- [ ] **Step 1: Write failing tests** with a hand-built scene (one node object, one part `{ id: "chassis", primitive: "cube", tone: "metal", material: "chassis", bevel: 0.02, box, features: [seam, slots ×2 in a row, led role "led"] }`):
+- [x] **Step 1: Write failing tests** with a hand-built scene (one node object, one part `{ id: "chassis", primitive: "cube", tone: "metal", material: "chassis", bevel: 0.02, box, features: [seam, slots ×2 in a row, led role "led"] }`):
   - SVG contains `-h-chassis-top`, `-h-chassis-lit`, `-h-chassis-shade`; no `-f_` id inside that object; exactly one `hf-slot` element for the two consecutive slots features; the LED element carries `${P}-led`;
   - with `state: "down"` the CSS has `.${P}-s-down .${P}-led{fill:var(--pc-dc-led-fail)}`;
   - the root rule contains `--pc-hardware-chassis-top` (gating is now active), and a scene without `material` parts does not;
   - `ruleFor("h-chassis-top") === "fill:var(--pc-hardware-chassis-top,var(--pc-parts-metal-top));stroke:var(--pc-hardware-chassis-ink,var(--pc-parts-metal-stroke))"`;
   - **Review Focus 4** `custom theme without hardware still renders hardware (SVG and PNG)`: theme = `validateTheme(withoutHardware(light)).theme`; animated SVG renders with no diagnostics; the raster target (`emit(..., { target: "raster" })` then `rasterize`) succeeds and its CSS contains no `var(`.
-- [ ] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/hardware-render.test.ts` — Expected: FAIL (no `material` on `ScenePart`; classes missing).
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run.** Same, then `scripts/pc exec vitest run packages/core/test` — Expected: PASS; every existing core test unchanged.
-- [ ] **Step 5: Commit.** `git add packages/core/src/contracts/scene.ts packages/core/src/render/model.ts packages/core/src/emit/styles.ts packages/core/test/hardware-render.test.ts` then `git commit -s -m "feat(core): draw hardware parts with four tones, bevels and face features"`
+- [x] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/hardware-render.test.ts` — Expected: FAIL (no `material` on `ScenePart`; classes missing).
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run.** Same, then `scripts/pc exec vitest run packages/core/test` — Expected: PASS; every existing core test unchanged.
+- [x] **Step 5: Commit.** `git add packages/core/src/contracts/scene.ts packages/core/src/render/model.ts packages/core/src/emit/styles.ts packages/core/test/hardware-render.test.ts` then `git commit -s -m "feat(core): draw hardware parts with four tones, bevels and face features"`
 
 ### Task 8: The same on assembly leaves
 
@@ -422,11 +433,11 @@ CSS (each `var` falls back so pre-1.3.0 custom themes work):
 - Consumes: Task 7's class tokens and geometry, `facingTone`.
 - Produces: `PartPrimitive` optional `material?`, `bevel?`, `features?` (box, plate and card kinds only). A `wedge` with `material` picks each face's tone with `facingTone(normal)` instead of the dominant-axis name. Without the fields, leaves draw byte-identically.
 
-- [ ] **Step 1: Write failing tests:** a leaf whose `box` primitive has `material: "chassis"`, `bevel` and one `bay` feature draws `h-chassis-*` faces, one `hf-bevel` and the bay paths after its faces; a `wedge` with `material` whose slope normal is `(√½, 0, √½)` gets `h-chassis-lit`; the existing assembly test files pass unchanged.
-- [ ] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/hardware-assembly.test.ts` — Expected: FAIL.
-- [ ] **Step 3: Implement** (reuse Task 7's drawing helper; do not fork it).
-- [ ] **Step 4: Run.** Same, then `scripts/pc exec vitest run packages/core/test` — Expected: PASS.
-- [ ] **Step 5: Commit.** `git add packages/core/src/contracts/assembly.ts packages/core/src/render/assembly/dom.ts packages/core/test/hardware-assembly.test.ts` then `git commit -s -m "feat(core): hardware tones, bevels and features on assembly leaves"`
+- [x] **Step 1: Write failing tests:** a leaf whose `box` primitive has `material: "chassis"`, `bevel` and one `bay` feature draws `h-chassis-*` faces, one `hf-bevel` and the bay paths after its faces; a `wedge` with `material` whose slope normal is `(√½, 0, √½)` gets `h-chassis-lit`; the existing assembly test files pass unchanged.
+- [x] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/hardware-assembly.test.ts` — Expected: FAIL.
+- [x] **Step 3: Implement** (reuse Task 7's drawing helper; do not fork it).
+- [x] **Step 4: Run.** Same, then `scripts/pc exec vitest run packages/core/test` — Expected: PASS.
+- [x] **Step 5: Commit.** `git add packages/core/src/contracts/assembly.ts packages/core/src/render/assembly/dom.ts packages/core/test/hardware-assembly.test.ts` then `git commit -s -m "feat(core): hardware tones, bevels and features on assembly leaves"`
 
 ### Task 9: Craft lint
 
@@ -445,15 +456,15 @@ CSS (each `var` falls back so pre-1.3.0 custom themes work):
 
 Rules: a feature rect must lie inside its face (`outside-face`); two features on one face may not overlap unless the later has `nest: true` and lies fully inside the earlier (`overlap`); a `seam` endpoint must touch a face edge or another feature's rect on that face, or have `fadeEnd` (`loose-line`), and a `ticks` rect's top edge must touch a face edge or feature; at `near` every visible face (left, right, top) of a `material` part larger than `BARE_FACE_MAX_TILES2` needs at least one feature (`bare-face`); the distinct `group` values of `material: "subject"` parts must number exactly 1 at `near`/`open` and at most 1 at `far` (`subject-count`). Issues sorted by (part, rule).
 
-- [ ] **Step 1: Write failing tests:** a clean fixture model gives `[]`; one fixture per rule gives exactly that issue; a nested `bay` inside an `inset` with `nest: true` passes; the bare 2 × 0.75 front passes at `far`, fails at `near`; two subject groups fail at `near`.
-- [ ] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/hardware-craft.test.ts` — Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run.** Same — Expected: PASS.
-- [ ] **Step 5: Commit.** `git add packages/core/src/geometry/craft.ts packages/core/src/internal.ts packages/core/src/contracts/hardware.ts packages/core/test/hardware-craft.test.ts` then `git commit -s -m "test(core): craft lint for hardware models"`
+- [x] **Step 1: Write failing tests:** a clean fixture model gives `[]`; one fixture per rule gives exactly that issue; a nested `bay` inside an `inset` with `nest: true` passes; the bare 2 × 0.75 front passes at `far`, fails at `near`; two subject groups fail at `near`.
+- [x] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/hardware-craft.test.ts` — Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run.** Same — Expected: PASS.
+- [x] **Step 5: Commit.** `git add packages/core/src/geometry/craft.ts packages/core/src/internal.ts packages/core/src/contracts/hardware.ts packages/core/test/hardware-craft.test.ts` then `git commit -s -m "test(core): craft lint for hardware models"`
 
 ### PR2 gate
 
-- [ ] Bundle plugin and commit as in PR1; `scripts/pc run ci`, `scripts/pc run check:gallery`, `scripts/pc run visual` — Expected: PASS, no gallery or golden change.
+- [x] Bundle plugin and commit as in PR1; `scripts/pc run ci`, `scripts/pc run check:gallery`, `scripts/pc run visual` — Expected: PASS, no gallery or golden change.
 
 ---
 
@@ -478,11 +489,11 @@ Rules: a feature rect must lie inside its face (`outside-face`); two features on
 
 Algorithm (axis `x`; axis `y` swaps x↔y and lit↔shade): pitch `p = s.x / count`, fin `i` spans x `[o.x + i·p + (p − t·p)/2, + t·p]`, full y, z `[o.z + base, o.z + s.z]`. A fin can only be hidden by the next fin along `+x`, and only on its `+x` face (a view ray from a `+y` end leaves the block's y range; one from a top rises above the shared top). So: one compound path of every fin's `+x` face in ascending i, unstroked (same fill makes the overlap invisible), then one stroked path of all `+y` ends, then one stroked path of all tops.
 
-- [ ] **Step 1: Write failing tests:** `count: 20` yields 3 base faces + 3 fin paths; `occluded` has 20 `M` and starts at fin 0; `tops` has 20 `M`; a fin block is one `ScenePart`, and `depthOrder` over two objects, one holding it, sees two items; axis `y` swaps the classes; a `PartPrimitive` box with `fins` draws the same three paths in an assembly leaf.
-- [ ] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/hardware-fins.test.ts` — Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run.** Same — Expected: PASS.
-- [ ] **Step 5: Commit.** `git add packages/core/src/geometry/fins.ts packages/core/src/geometry/index.ts packages/core/src/contracts/hardware.ts packages/core/src/contracts/scene.ts packages/core/src/contracts/assembly.ts packages/core/src/render/model.ts packages/core/src/render/assembly/dom.ts packages/core/src/emit/styles.ts packages/core/test/hardware-fins.test.ts` then `git commit -s -m "feat(core): fin blocks as one depth item with analytic fin order"`
+- [x] **Step 1: Write failing tests:** `count: 20` yields 3 base faces + 3 fin paths; `occluded` has 20 `M` and starts at fin 0; `tops` has 20 `M`; a fin block is one `ScenePart`, and `depthOrder` over two objects, one holding it, sees two items; axis `y` swaps the classes; a `PartPrimitive` box with `fins` draws the same three paths in an assembly leaf.
+- [x] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/hardware-fins.test.ts` — Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run.** Same — Expected: PASS.
+- [x] **Step 5: Commit.** `git add packages/core/src/geometry/fins.ts packages/core/src/geometry/index.ts packages/core/src/contracts/hardware.ts packages/core/src/contracts/scene.ts packages/core/src/contracts/assembly.ts packages/core/src/render/model.ts packages/core/src/render/assembly/dom.ts packages/core/src/emit/styles.ts packages/core/test/hardware-fins.test.ts` then `git commit -s -m "feat(core): fin blocks as one depth item with analytic fin order"`
 
 ### Task 11: Shared definitions in emit
 
@@ -499,11 +510,11 @@ Algorithm (axis `x`; axis `y` swaps x↔y and lit↔shade): pitch `p = s.x / cou
   - `export const SHARED_DEF_TAG = "pc-shared-def"`: placeholder `{ tag, attrs: { id }, children }` the model puts in any layer
 - Emit: hoist each placeholder once per id into `<defs>` as `<g id>` (after icon symbols and images, sorted by id); a second placeholder with the same id and different serialized children throws `shared def <id> differs`; hoisted children are scanned for classes and font text and go through the raster `finish` mapper.
 
-- [ ] **Step 1: Write failing tests:** a model with two identical placeholders and two `<use href="#id">` emits one `<g id>` in `<defs>`; classes used only inside the def get their CSS rule; differing content throws; the raster target leaves no `var(` inside defs; `createIds("pc-a").shared("gpu-node.open.gpu-module", "0123456789ab") === "pc-a-u_gpu-node.open.gpu-module__0123456789ab"`.
-- [ ] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/hardware-shared.test.ts` — Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run.** Same — Expected: PASS.
-- [ ] **Step 5: Commit.** `git add packages/core/src/contracts/render.ts packages/core/src/emit/ids.ts packages/core/src/emit/index.ts packages/core/test/hardware-shared.test.ts` then `git commit -s -m "feat(core): shared <defs> groups hoisted and deduplicated by emit"`
+- [x] **Step 1: Write failing tests:** a model with two identical placeholders and two `<use href="#id">` emits one `<g id>` in `<defs>`; classes used only inside the def get their CSS rule; differing content throws; the raster target leaves no `var(` inside defs; `createIds("pc-a").shared("gpu-node.open.gpu-module", "0123456789ab") === "pc-a-u_gpu-node.open.gpu-module__0123456789ab"`.
+- [x] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/hardware-shared.test.ts` — Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run.** Same — Expected: PASS.
+- [x] **Step 5: Commit.** `git add packages/core/src/contracts/render.ts packages/core/src/emit/ids.ts packages/core/src/emit/index.ts packages/core/test/hardware-shared.test.ts` then `git commit -s -m "feat(core): shared <defs> groups hoisted and deduplicated by emit"`
 
 ### Task 12: Model-side sharing of identical sub-assemblies
 
@@ -521,18 +532,18 @@ Algorithm (axis `x`; axis `y` swaps x↔y and lit↔shade): pitch `p = s.x / cou
 
 Algorithm: for a part with `shareKey` whose subtree has no `role: "led"` feature and no `tone: "led"` part, draw it relative to `O = projection.project(part.box.origin)` (local coordinates `round2(p − O)`), `hash = sha256(serialize(g(children))).slice(0, 12)`, push a placeholder with `ids.shared(shareKey, hash)` (once per id per model) and draw `<use href="#id" x=O.x y=O.y>`; otherwise draw inline.
 
-- [ ] **Step 1: Write failing tests** (fixture: one object with 8 `shareKey: "gpu-node.open.gpu-module"` parts, each with children and a fins part):
+- [x] **Step 1: Write failing tests** (fixture: one object with 8 `shareKey: "gpu-node.open.gpu-module"` parts, each with children and a fins part):
   - output has one def and 8 `<use>`; bytes < 0.5 × the `inlineShared: true` bytes;
   - **Review Focus 2** `state LEDs are never shared`: a shared part with a `role: "led"` feature is drawn inline; no `${P}-led` element lies inside `<defs>`; with object `state: "down"`, `.s-down .led` CSS applies to those elements;
   - **Review Focus 3** `PNG is identical with and without shared defs`: rasterize the raster emit of both (`inlineShared` false/true) → identical RGBA buffers; neither output contains `var(`.
-- [ ] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/hardware-shared.test.ts` — Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run.** Same, then `scripts/pc exec vitest run packages/core/test` — Expected: PASS.
-- [ ] **Step 5: Commit.** `git add packages/core/src/contracts/scene.ts packages/core/src/render/model.ts packages/core/src/geometry/craft.ts packages/core/test/hardware-shared.test.ts` then `git commit -s -m "feat(core): draw identical sub-assemblies once and place them with <use>"`
+- [x] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/hardware-shared.test.ts` — Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run.** Same, then `scripts/pc exec vitest run packages/core/test` — Expected: PASS.
+- [x] **Step 5: Commit.** `git add packages/core/src/contracts/scene.ts packages/core/src/render/model.ts packages/core/src/geometry/craft.ts packages/core/test/hardware-shared.test.ts` then `git commit -s -m "feat(core): draw identical sub-assemblies once and place them with <use>"`
 
 ### PR3 gate
 
-- [ ] Bundle plugin and commit; `scripts/pc run ci`, `scripts/pc run check:gallery`, `scripts/pc run visual` — Expected: PASS, no gallery or golden change.
+- [x] Bundle plugin and commit; `scripts/pc run ci`, `scripts/pc run check:gallery`, `scripts/pc run visual` — Expected: PASS, no gallery or golden change.
 
 ---
 
@@ -560,11 +571,11 @@ Order inside the PR: contract, LOD, kit + far, GPU node, architecture wiring, DC
   - `DcPack.hardware?: HardwareModels`; `ModelInputs.hardware?: HardwareModels`, `ModelInputs.lodStep?: number`, `ModelInputs.lodOverrides?: ReadonlyMap<string, DetailLod>` (internal)
   - `render()` passes `hardware: options.dc?.hardware` and `hashHardware: scene.objects.some((o) => o.hardware !== undefined)`
 
-- [ ] **Step 1: Write failing tests:** with a stub `DcPack` (as in `render.test.ts`) plus a stub `hardware` member listing no types, every existing core fixture renders byte-identically to the same stub without `hardware`; `defaultIdPrefix` is unchanged for a scene without hardware objects.
-- [ ] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/hardware-contract.test.ts` — Expected: FAIL (type errors).
-- [ ] **Step 3: Implement.** Append D89: `| D89 | <today> | Hardware models live in dc-pack behind optional DcPack.hardware; architecture server, gpu, inference-server, switch and storage nodes without an explicit icon draw the model (footprint unchanged, height max(0.75, f × H / 540 mm), depth = footprint); LOD in tile units (arch and rack views far below 0.5 tile of front × zoom, hall views near from 1.5), a focus target at its largest zoom, per-step outputs per step, detailLevel overrides; icon plate at far only; slot templates win; budget/detail step-down | pixel LOD; models in core | spec §7 (hardware-detail.md) |`, then `scripts/pc exec prettier --write DECISIONS.md`.
-- [ ] **Step 4: Run.** Same — Expected: PASS.
-- [ ] **Step 5: Commit.** `git add packages/core/src/contracts/hardware.ts packages/core/src/contracts/scene.ts packages/core/src/contracts/dc.ts packages/core/src/render/model.ts packages/core/src/render/index.ts packages/core/test/hardware-contract.test.ts DECISIONS.md` then `git commit -s -m "feat(core): optional DcPack.hardware model contract (D89)"`
+- [x] **Step 1: Write failing tests:** with a stub `DcPack` (as in `render.test.ts`) plus a stub `hardware` member listing no types, every existing core fixture renders byte-identically to the same stub without `hardware`; `defaultIdPrefix` is unchanged for a scene without hardware objects.
+- [x] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/hardware-contract.test.ts` — Expected: FAIL (type errors).
+- [x] **Step 3: Implement.** Append D89: `| D89 | <today> | Hardware models live in dc-pack behind optional DcPack.hardware; architecture server, gpu, inference-server, switch and storage nodes without an explicit icon draw the model (footprint unchanged, height max(0.75, f × H / 540 mm), depth = footprint); LOD in tile units (arch and rack views far below 0.5 tile of front × zoom, hall views near from 1.5), a focus target at its largest zoom, per-step outputs per step, detailLevel overrides; icon plate at far only; slot templates win; budget/detail step-down | pixel LOD; models in core | spec §7 (hardware-detail.md) |`, then `scripts/pc exec prettier --write DECISIONS.md`.
+- [x] **Step 4: Run.** Same — Expected: PASS.
+- [x] **Step 5: Commit.** `git add packages/core/src/contracts/hardware.ts packages/core/src/contracts/scene.ts packages/core/src/contracts/dc.ts packages/core/src/render/model.ts packages/core/src/render/index.ts packages/core/test/hardware-contract.test.ts DECISIONS.md` then `git commit -s -m "feat(core): optional DcPack.hardware model contract (D89)"`
 
 ### Task 14: LOD resolution in tile units
 
@@ -586,11 +597,11 @@ Order inside the PR: contract, LOD, kit + far, GPU node, architecture wiring, DC
 
 Algorithms: `autoLod` = `frontTiles × zoom ≥ (view === "hall" ? HALL_NEAR_MIN_TILES : FAR_MAX_TILES) ? "near" : "far"`. `focusZoom` = `min(LOD_MAX_ZOOM, max(1, min(frame.width / target.width, frame.height / target.height)))`. `objectZoom` = the largest `focusZoom(projectBoxBounds(scene.bounds), projectBoxBounds(focusTargets[f]))` over steps whose `focus` box contains `box` (ε 1e-6), only step `step` when given, else 1. `resolveLod` = `hw.level` when not `auto`, else `autoLod(box.size.x, zoom, view)` (`auto` never yields `open`; see the owner report).
 
-- [ ] **Step 1: Write failing tests:** `autoLod(0.9, 1, "hall") → far`; `(0.9, 1.6, "hall") → far` (1.44); `(0.9, 1.7, "hall") → near` (1.53); `(0.9, 1, "rack") → near`; `(0.4, 1, "arch") → far`; `(1, 1, "arch") → near`; `focusZoom({x:0,y:0,width:1000,height:500}, {x:0,y:0,width:500,height:250}) === 2`, tiny target → 3, larger → 1; `objectZoom` inside step 2's focus box → that zoom, outside → 1, with `step: 1` → 1; a group focus containing the box counts; `resolveLod({ level: "open" … }) → open`; `dcViewKind` of a spec with rows → hall, racks only → rack.
-- [ ] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/hardware-lod.test.ts` — Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run.** Same — Expected: PASS.
-- [ ] **Step 5: Commit.** `git add packages/core/src/scene/lod.ts packages/core/src/internal.ts packages/core/test/hardware-lod.test.ts` then `git commit -s -m "feat(core): level of detail in tile units with focus zoom"`
+- [x] **Step 1: Write failing tests:** `autoLod(0.9, 1, "hall") → far`; `(0.9, 1.6, "hall") → far` (1.44); `(0.9, 1.7, "hall") → near` (1.53); `(0.9, 1, "rack") → near`; `(0.4, 1, "arch") → far`; `(1, 1, "arch") → near`; `focusZoom({x:0,y:0,width:1000,height:500}, {x:0,y:0,width:500,height:250}) === 2`, tiny target → 3, larger → 1; `objectZoom` inside step 2's focus box → that zoom, outside → 1, with `step: 1` → 1; a group focus containing the box counts; `resolveLod({ level: "open" … }) → open`; `dcViewKind` of a spec with rows → hall, racks only → rack.
+- [x] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/core/test/hardware-lod.test.ts` — Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run.** Same — Expected: PASS.
+- [x] **Step 5: Commit.** `git add packages/core/src/scene/lod.ts packages/core/src/internal.ts packages/core/test/hardware-lod.test.ts` then `git commit -s -m "feat(core): level of detail in tile units with focus zoom"`
 
 ### Task 15: dc-pack model kit, far ladder, `dcPack.hardware`
 
@@ -613,11 +624,11 @@ Algorithms: `autoLod` = `frontTiles × zoom ≥ (view === "hall" ? HALL_NEAR_MIN
 
 Kit rules: scale `sx = sz = box.size.x / env.widthMm`, `sy = box.size.y / env.depthMm`; `heightMm = box.size.z / sz`. Envelope of a DC type: `{ widthMm: DEVICE_WIDTH_MM (540), depthMm: deviceDepthMm[type] (equipment: its footprint), heightMm: heightU × U_MM }`; of a node type: the envelope of its DC type (`gpu`, `inference-server` → `gpu-node`; `server` → `server-2u`; `switch` → `switch-tor`; `storage` → `storage-shelf`). `turned: true` applies the half turn (x' = width − x − w, y' = depth − y − d), maps `rear`→`left`, `left`→`right`, `top` with u reversed, and drops `front`/`right`; unturned maps `front`→`left`, `right`→`right`, `top`→`top` and drops `rear`/`left`. `done()` runs `depthSort`. Screws use diameter `0.5 × bevelMm`. A missing LOD in `lods` falls back to the next lower one. `farModel`: one chassis part (`material: "chassis"`, bevel 2 mm), `bands` seam or inset features on the front, one status LED (`role: "led"`, on a `slot` recess); every DC slot and equipment type is registered with at least `far`.
 
-- [ ] **Step 1: Write failing tests:** for an arch box `{2, 2, 0.75}` and `gpu`, `sx === 2 / 540`, `heightMm === 202.5`, `u === 4`; every part box lies inside the request box (ε 1e-9); `expectDisjoint(parts)` (top-level boxes have disjoint interiors) for every far model; `craftLint(parts, "far")` is `[]` for every type in `dcTypes`; each far model has exactly one `role: "led"` feature and ≤ 2 band features; **Review Focus 1** `turned devices draw their rear on the visible face`: a `rear` feature lands on world `left`, `front` features are absent, and the LED keeps `role: "led"`; unknown type → `build` returns `undefined`; two builds give deep-equal output.
-- [ ] **Step 2: Run.** `scripts/pc install && scripts/pc build && scripts/pc exec vitest run packages/dc-pack/test/models-kit.test.ts` — Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run.** Same — Expected: PASS.
-- [ ] **Step 5: Commit.** `git add packages/dc-pack/src/models/kit.ts packages/dc-pack/src/models/far.ts packages/dc-pack/src/models/index.ts packages/dc-pack/src/index.ts packages/dc-pack/package.json pnpm-lock.yaml packages/dc-pack/test/model-helpers.ts packages/dc-pack/test/models-kit.test.ts` then `git commit -s -m "feat(dc-pack): model kit and far ladder behind dcPack.hardware"`
+- [x] **Step 1: Write failing tests:** for an arch box `{2, 2, 0.75}` and `gpu`, `sx === 2 / 540`, `heightMm === 202.5`, `u === 4`; every part box lies inside the request box (ε 1e-9); `expectDisjoint(parts)` (top-level boxes have disjoint interiors) for every far model; `craftLint(parts, "far")` is `[]` for every type in `dcTypes`; each far model has exactly one `role: "led"` feature and ≤ 2 band features; **Review Focus 1** `turned devices draw their rear on the visible face`: a `rear` feature lands on world `left`, `front` features are absent, and the LED keeps `role: "led"`; unknown type → `build` returns `undefined`; two builds give deep-equal output.
+- [x] **Step 2: Run.** `scripts/pc install && scripts/pc build && scripts/pc exec vitest run packages/dc-pack/test/models-kit.test.ts` — Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run.** Same — Expected: PASS.
+- [x] **Step 5: Commit.** `git add packages/dc-pack/src/models/kit.ts packages/dc-pack/src/models/far.ts packages/dc-pack/src/models/index.ts packages/dc-pack/src/index.ts packages/dc-pack/package.json pnpm-lock.yaml packages/dc-pack/test/model-helpers.ts packages/dc-pack/test/models-kit.test.ts` then `git commit -s -m "feat(dc-pack): model kit and far ladder behind dcPack.hardware"`
 
 ### Task 16: GPU node model (near and open)
 
@@ -633,11 +644,11 @@ Kit rules: scale `sx = sz = box.size.x / env.widthMm`, `sy = box.size.y / env.de
 
 Content: **near** (lid on): front with rack ears (`handle`) and two screws each, 8 drive bays (`shareKey: "gpu-node.near.bay"`, `led-on` activity LEDs), the fan wall (`grille-round` per fan, group `fan-wall`, `material: "subject"`), a label `plate`, status LED (`role: "led"`); top: lid `seam`s and `slots` vents; side: `slots` vents. **open** (lid off): chassis tray interior in `deep`, 8 GPU modules (`shareKey: "gpu-node.open.gpu-module"`, group `gpu-modules`, subject; each a baseboard plus one fins part, `count` ≥ 16), 4 switch chips each with a small fin block, 6 fans (`hw:fan`), 16 DIMMs (`hw:dimm`), 2 risers (`hw:riser`), 2 PSUs (`hw:psu`) at the rear.
 
-- [ ] **Step 1: Write failing tests:** per LOD `summarize(parts)` snapshot; `craftLint` `[]` at near and open; subject group is `fan-wall` at near and `gpu-modules` at open; open has 8 parts with `shareKey: "gpu-node.open.gpu-module"`, each containing one `fins` with `count >= 16`; top-level parts disjoint; everything inside the box for the arch box `{2,2,0.75}` and the DC box of a 4U slot; turned build passes the same checks.
-- [ ] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/dc-pack/test/models-gpu.test.ts` — Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run.** Same — Expected: PASS (new snapshot written; review it).
-- [ ] **Step 5: Commit.** `git add packages/dc-pack/src/models/gpu.ts packages/dc-pack/src/models/index.ts packages/dc-pack/test/models-gpu.test.ts packages/dc-pack/test/__snapshots__/models-gpu.test.ts.snap` then `git commit -s -m "feat(dc-pack): 8-GPU node model at near and open"`
+- [x] **Step 1: Write failing tests:** per LOD `summarize(parts)` snapshot; `craftLint` `[]` at near and open; subject group is `fan-wall` at near and `gpu-modules` at open; open has 8 parts with `shareKey: "gpu-node.open.gpu-module"`, each containing one `fins` with `count >= 16`; top-level parts disjoint; everything inside the box for the arch box `{2,2,0.75}` and the DC box of a 4U slot; turned build passes the same checks.
+- [x] **Step 2: Run.** `scripts/pc build && scripts/pc exec vitest run packages/dc-pack/test/models-gpu.test.ts` — Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run.** Same — Expected: PASS (new snapshot written; review it).
+- [x] **Step 5: Commit.** `git add packages/dc-pack/src/models/gpu.ts packages/dc-pack/src/models/index.ts packages/dc-pack/test/models-gpu.test.ts packages/dc-pack/test/__snapshots__/models-gpu.test.ts.snap` then `git commit -s -m "feat(dc-pack): 8-GPU node model at near and open"`
 
 ### Task 17: Architecture hardware nodes
 

@@ -1,7 +1,8 @@
 # Handoff
 
-Start here. Read this file, `PROGRESS.md`, `DECISIONS.md` (D1–D86), `CLAUDE.md` (commands) and
-`docs/design/assemblies-tracks.md`. Last updated 2026-11-25 (after 0.1.2).
+Start here. Read this file, `PROGRESS.md`, `DECISIONS.md` (D1–D88 on main; D89 on the PR4 branch),
+`CLAUDE.md` (commands) and `docs/design/hardware-detail-plan.md` (the milestone in progress). Last
+updated 2026-12-11 (hardware detail PR4 paused at Task 17).
 
 ## State of main
 
@@ -18,21 +19,78 @@ Start here. Read this file, `PROGRESS.md`, `DECISIONS.md` (D1–D86), `CLAUDE.md
 - CI gate (#129, D87): `scripts/ci-gate.sh` skips tests when no code changed since the last green
   main commit (docs, Markdown, `.changeset/`, `.github/`, version-only bumps are not code). Owner rule:
   never rerun tests on code that already passed. The owner OK'd merging PRs.
-- Workspace is clean: 0 open PRs, branches `main` only (local and remote, `delete_branch_on_merge` on),
-  no extra worktrees, no containers.
+- 2026-12-06 maintenance: lockfile repair, Dependabot grouping and the minimatch override for
+  GHSA-3924-r96c-gp9w (#155–#158). Strict branch protection is on (branches must be up to date).
+  There were 0 open Dependabot alerts at that point.
+- Hardware detail milestone (see the section below): PR1–PR3 merged (#159 design, #160, #162, #163).
+  PR4 is in progress on `feat/hardware-detail-pr4`.
+- Workspace: no open PRs. Branches are `main` and `feat/hardware-detail-pr4` (local and remote).
+  No extra worktrees, no containers.
 
-## Next session (Claude desktop app, with browser)
+## Next session
 
-1. Releases publish through npm trusted publishing (no npm token) with `changesets/action` v2. The
+1. Resume the hardware detail milestone at Task 17 (see the section below). Release work waits
+   until the milestone ships (PR6 holds the changeset).
+2. Releases publish through npm trusted publishing (no npm token) with `changesets/action` v2. The
    version PR still needs a close and reopen to start CI (checklist, gap 1). Release runs queue one at a
    time, so a stale run waiting for approval blocks the next: approve or reject it. npm shows a new
    version's metadata and tarballs a few minutes after publish: wait before an install smoke test.
    Dependabot groups action updates into one PR and holds `@types/node` at 22.x (engines >=22.12).
-2. Then, only if the owner asks, the backlog below. Nothing in it blocks a release.
+3. Then, only if the owner asks, the backlog below. Nothing in it blocks a release.
 
 ## Open PRs
 
-None.
+None. PR4's branch is pushed without a PR.
+
+## Hardware detail milestone (anatomy parity, Milestone 1)
+
+**Why:** a user said platformcosmo's server and GPU-node renderings are far plainer than the anatomy
+skill's. The owner chose these, on 2026-12-06:
+
+- the detail goes in the engine;
+- hardware types come first;
+- all three looks ship (light/dark colour, `ink`, `paper`);
+- `server` without an icon draws as a rack server;
+- the rack frame gets a model;
+- the work is executed subagent-driven.
+
+Spec: `docs/design/hardware-detail.md`. Plan: `docs/design/hardware-detail-plan.md` (33 tasks in
+6 PRs; checkboxes track committed work).
+
+- **Merged:**
+  - PR1 #160: hardware theme tokens (D88) and the `ink` and `paper` themes (schema 1.3.0).
+  - PR2 #162: face features, four-tone shading, the craft lint.
+  - PR3 #163: fin blocks, plus `<use>` sharing of identical sub-assemblies.
+- **PR4, on `feat/hardware-detail-pr4`, pushed, no PR:**
+  - Done and reviewed:
+    - T13: model contract (D89) and one hash predicate.
+    - T14: LOD in tile units.
+    - T15: dc-pack model kit and far models.
+    - T15b: a core fix so face features follow quarter-turned assembly frames.
+    - T16: GPU node model at near and open.
+    - A core fix so identical shared parts get one def (a00e1e4).
+  - **Task 17 is a WIP commit** (`wip(core): architecture GPU nodes draw the hardware model`), stopped
+    before verification. Its implementer reported green, but nothing has confirmed that.
+- **Resume Task 17:**
+  1. Run its tests, `budgets.test.ts`, and the core and dc-pack suites.
+  2. Check `scripts/pc run check:gallery`: only `gpu-inference-cluster` may change.
+  3. Render one `"size": "lg"` gpu node and confirm by eye that the fan wall shows the accent
+     (subject) colour.
+  4. Replace the WIP with the real commit. The remote branch then needs a force-with-lease: ask the
+     owner first.
+  5. Continue at Task 18.
+- **Rulings that change scope:**
+  - An architecture node draws the model only when its type's model has a `near` level. Today that
+    means `gpu` and `inference-server`; `server`, `switch` and `storage` switch over in Tasks 20–22,
+    which regenerate `cdn-cache` and `load-balancing`.
+  - A part with `children` is a group that draws nothing itself.
+  - Status LEDs never sit inside a shared sub-assembly.
+  - Fans and rotors are drawn as `grille-round` features.
+  - LOD uses the zoom the renderer actually applies.
+- **Carried into Task 18:** add a DC-scene test with shared parts across the floor, static and
+  object layers and window copies.
+- **Budget watch:** `gpu-inference-cluster` grows from about 46 KB to about 134 KB (limit 150 KB)
+  in the Task 17 WIP.
 
 ## Backlog (from the orchestrator's `followups.md`, not blocking)
 
