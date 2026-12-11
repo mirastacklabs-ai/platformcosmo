@@ -461,6 +461,8 @@ export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
           part.material && part.fins && BOX_LIKE.has(part.primitive)
             ? finPaths(part.box, part.fins, projection)
             : undefined;
+        // Fins: bevel and features sit on the solid base (none when it is 0), under the fins.
+        const host = finned ? finned.host : part.box;
         const kids: SvgNode[] =
           part.material && BOX_LIKE.has(part.primitive)
             ? [
@@ -474,17 +476,12 @@ export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
                     d: faceToPath(f),
                   }),
                 ),
+                ...(host === undefined
+                  ? []
+                  : hardwareDecor(host, part.bevel, part.features, projection, P, ids.ledClass())),
                 ...(finned && part.fins
                   ? hardwareFins(P, part.material, part.fins.axis, finned)
                   : []),
-                ...hardwareDecor(
-                  part.box,
-                  part.bevel,
-                  part.features,
-                  projection,
-                  P,
-                  ids.ledClass(),
-                ),
               ]
             : primitiveFaces(part.primitive, part.box, projection).map((f) =>
                 h("path", {

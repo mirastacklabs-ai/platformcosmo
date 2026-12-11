@@ -199,13 +199,15 @@ function facesOf(
         kids.push(h("path", { d, fill: "#000000", "fill-opacity": shade, stroke: "none" }));
       }
     }
+    // Fins: bevel and features sit on the solid base (none when it is 0), under the fins.
+    const host = finned ? finned.host : prim.box;
+    if (hw !== undefined && prim.kind !== "wedge" && host !== undefined) {
+      kids.push(
+        ...hardwareDecor(host, prim.bevel, prim.features, ctx.projection, P, ids.ledClass()),
+      );
+    }
     if (hw !== undefined && finned !== undefined && prim.fins !== undefined) {
       kids.push(...hardwareFins(P, hw, prim.fins.axis, finned));
-    }
-    if (hw !== undefined && prim.kind !== "wedge") {
-      kids.push(
-        ...hardwareDecor(prim.box, prim.bevel, prim.features, ctx.projection, P, ids.ledClass()),
-      );
     }
     if (kids.length > 0) out.push(h("g", null, ...kids));
   }

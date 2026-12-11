@@ -5,6 +5,11 @@ import { primitiveFaces, faceToPath } from "./primitives.js";
 export interface FinPaths {
   /** The solid base under the fins (the whole box when the spec is invalid), faces left/right/top. */
   base: ProjectedFace[];
+  /**
+   * The box that bevel and features sit on: the base box (the whole box when the spec is invalid).
+   * Undefined when there is no base, so no decor.
+   */
+  host: Box3 | undefined;
   /** Every fin's far face along the spread axis, ascending, one compound path; drawn unstroked. */
   occluded: string;
   /** Every fin's end face (the one across the spread axis), one compound path; stroked. */
@@ -34,15 +39,20 @@ const validFins = (f: FinSpec): boolean =>
  * fins: `base` is then the whole box.
  */
 export function finPaths(box: Box3, fins: FinSpec, projection: Projection): FinPaths {
-  const none = (base: ProjectedFace[]): FinPaths => ({ base, occluded: "", ends: "", tops: "" });
-  if (!validFins(fins)) return none(primitiveFaces("cube", box, projection));
+  const none = (base: ProjectedFace[], host: Box3 | undefined): FinPaths => ({
+    base,
+    host,
+    occluded: "",
+    ends: "",
+    tops: "",
+  });
+  if (!validFins(fins)) return none(primitiveFaces("cube", box, projection), box);
   const { origin: o, size: s } = box;
   const base = Math.min(Math.max(fins.base, 0), s.z);
-  const baseFaces =
-    base > 0
-      ? primitiveFaces("cube", { origin: o, size: { x: s.x, y: s.y, z: base } }, projection)
-      : [];
-  if (s.z - base <= 0) return none(baseFaces);
+  const baseBox: Box3 | undefined =
+    base > 0 ? { origin: o, size: { x: s.x, y: s.y, z: base } } : undefined;
+  const baseFaces = baseBox ? primitiveFaces("cube", baseBox, projection) : [];
+  if (s.z - base <= 0) return none(baseFaces, baseBox);
   const alongX = fins.axis === "x";
   const pitch = (alongX ? s.x : s.y) / fins.count;
   const t = fins.thickness * pitch;
@@ -62,5 +72,11 @@ export function finPaths(box: Box3, fins: FinSpec, projection: Projection): FinP
       else ends.push(faceToPath(f));
     }
   }
-  return { base: baseFaces, occluded: occluded.join(""), ends: ends.join(""), tops: tops.join("") };
+  return {
+    base: baseFaces,
+    host: baseBox,
+    occluded: occluded.join(""),
+    ends: ends.join(""),
+    tops: tops.join(""),
+  };
 }

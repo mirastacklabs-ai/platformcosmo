@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type {
   Box3,
+  FaceFeature,
   FinSpec,
   PartGeometry,
   PartPrimitive,
@@ -177,5 +178,38 @@ describe("fins on assembly leaves", () => {
       draw({ material: "chassis", kind: "plate" }),
     );
     expect(draw({ fins })).toBe(draw({}));
+  });
+});
+
+describe("decor on a fin block sits on the base, under the fins", () => {
+  const slot = (v: number): FaceFeature =>
+    ({
+      face: "left",
+      rect: { u: 0.5, v, w: 1, h: 0.05 },
+      role: "slot",
+      kind: "slots",
+      cols: 1,
+      rows: 1,
+      round: false,
+    }) as FaceFeature;
+
+  test("every decor path comes before the first fin path", () => {
+    const svg = render(part({ fins, bevel: 0.02, features: [slot(0.05)] }));
+    const fin = svg.indexOf('class="pc-test-hface pc-test-h-chassis-shade pc-test-hface-nostroke');
+    expect(fin).toBeGreaterThan(0);
+    expect(svg.indexOf('class="pc-test-hf-bevel"')).toBeGreaterThan(0);
+    expect(svg.lastIndexOf('class="pc-test-hf-bevel"')).toBeLessThan(fin);
+    expect(svg.indexOf('class="pc-test-hf-slot"')).toBeGreaterThan(0);
+    expect(svg.lastIndexOf('class="pc-test-hf-slot"')).toBeLessThan(fin);
+  });
+
+  test("a feature wholly above the base draws nothing", () => {
+    expect(render(part({ fins, features: [slot(0.5)] }))).not.toContain('class="pc-test-hf-slot"');
+  });
+
+  test("with base 0 there is no bevel", () => {
+    const svg = render(part({ fins: { ...fins, base: 0 }, bevel: 0.02, features: [slot(0.05)] }));
+    expect(svg).not.toContain('class="pc-test-hf-bevel"');
+    expect(svg).not.toContain('class="pc-test-hf-slot"');
   });
 });
