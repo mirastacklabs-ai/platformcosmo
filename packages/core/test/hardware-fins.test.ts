@@ -9,7 +9,6 @@ import type {
   SceneObject,
   ScenePart,
 } from "../src/contracts/index.js";
-import { depthOrder } from "../src/depth/index.js";
 import { ruleFor } from "../src/emit/styles.js";
 import { createIds } from "../src/emit/index.js";
 import { serialize } from "../src/emit/xml.js";
@@ -50,6 +49,24 @@ describe("finPaths", () => {
     ).toBe(true);
     const xs = [...p.occluded.matchAll(/M([-\d.]+) /g)].map((x) => Number(x[1]));
     expect(xs).toEqual([...xs].sort((a, b) => a - b));
+  });
+
+  test("axis y: occluded starts at fin 0's +y face and runs in ascending order", () => {
+    const y: FinSpec = { axis: "y", count: 20, base: 0.2, thickness: 0.5 };
+    const p = finPaths(box, y, projection);
+    // pitch 0.1, t 0.05: fin 0 spans y [0.025, 0.075], so its +y face is the plane y = 0.075
+    const corners = [0, 4].flatMap((x) =>
+      [0.2, 1].map((z) => projection.project({ x, y: 0.075, z })),
+    );
+    const m = /^M([-\d.]+) ([-\d.]+)/.exec(p.occluded);
+    expect(
+      corners.some(
+        (c) => Math.abs(c.x - Number(m?.[1])) < 0.01 && Math.abs(c.y - Number(m?.[2])) < 0.01,
+      ),
+    ).toBe(true);
+    // ascending y moves the +y face toward the viewer: its first-corner screen y rises
+    const ys = [...p.occluded.matchAll(/M[-\d.]+ ([-\d.]+)/g)].map((x) => Number(x[1]));
+    expect(ys).toEqual([...ys].sort((a, b) => a - b));
   });
 
   test("an invalid spec draws no fins, only the plain box", () => {
@@ -100,14 +117,28 @@ const render = (p: ScenePart): string =>
   );
 
 describe("fins on scene parts", () => {
-  test("a fin block is one ScenePart, hence one depth item", () => {
-    const items = [
-      { id: "a", box },
-      { id: "b", box: { origin: { x: 6, y: 0, z: 0 }, size: box.size } },
-    ];
-    expect(depthOrder(items, projection)).toHaveLength(2);
+  test("a fin block is one group in the objects layer: base, occluded, ends, tops", () => {
     const svg = render(part({ fins }));
-    expect(svg).toContain("pc-test-hface-nostroke");
+    const obj = /<g id="pc-test-o_app-1"[^>]*>([\s\S]*?)<path id="pc-test-ov_app-1"/.exec(svg)?.[1];
+    expect(obj).toBeDefined();
+    // exactly one anonymous <g>, which holds every fin path
+    expect(count(obj as string, "<g")).toBe(1);
+    const g = /^<g>([\s\S]*)<\/g>$/.exec(obj as string)?.[1] as string;
+    expect(g).toBeDefined();
+    expect(count(g, "<path")).toBe(3 + 3); // base faces, then occluded, ends, tops
+    expect(count(g, "pc-test-hface-nostroke")).toBe(1);
+    let pos = 0;
+    for (const c of [
+      "h-chassis-lit",
+      "h-chassis-top",
+      "hface-nostroke",
+      "h-chassis-lit",
+      "h-chassis-top",
+    ]) {
+      pos = g.indexOf(`pc-test-${c}`, pos);
+      expect(pos, c).toBeGreaterThanOrEqual(0);
+      pos++;
+    }
   });
 
   test("axis y swaps lit and shade", () => {
