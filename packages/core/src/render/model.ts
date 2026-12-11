@@ -379,13 +379,14 @@ function guardBudget(
   hwObjects: readonly SceneObject[],
   first: Settled,
 ): BuiltModel {
-  if (!overBudget(inputs, first.built.model)) return first.built;
+  let over = overBudget(inputs, first.built.model);
+  if (!over) return first.built;
   const overrides = new Map(inputs.lodOverrides);
   const original = first.lods;
   const touched: string[] = []; // ids in the order the guard first lowered them
   let cur = first;
   let still = false; // every object is at far and the model is still over
-  while (overBudget(inputs, cur.built.model)) {
+  while (over) {
     const id = stepDownOrder(
       hwObjects.map((o) => ({
         id: o.id,
@@ -401,7 +402,10 @@ function guardBudget(
     overrides.set(id, LOWER[cur.lods.get(id) as DetailLod]);
     if (!touched.includes(id)) touched.push(id);
     cur = settle({ ...inputs, lodOverrides: overrides }, hwObjects);
+    over = overBudget(inputs, cur.built.model);
   }
+  // nothing was lowered (every object was already far): `budget/elements` reports the overflow
+  if (touched.length === 0) return cur.built;
   const steps = touched.map((id) => {
     const was = original.get(id) as DetailLod;
     return { id, was, now: cur.lods.get(id) as DetailLod };

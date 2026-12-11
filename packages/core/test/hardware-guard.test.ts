@@ -3,6 +3,7 @@ import type {
   DetailLod,
   DcPack,
   HardwareModels,
+  RenderModel,
   SceneGraph,
   SceneObject,
   ScenePart,
@@ -229,6 +230,51 @@ describe("the element budget guard", () => {
     expect(warn?.message).toMatch(/^Detail reduced to far; still over 5000 elements: n01 open→far/);
     expect(warn?.params?.["reduced"]).toBe("n01:open>far");
     expect(countLayerElements(built.model.layers)).toBeGreaterThan(ELEMENT_BUDGET);
+  });
+
+  test("an over-budget scene whose objects are all far from the start gets no budget/detail", () => {
+    const fat: Parts = { far: 1300, near: 1300, open: 1300 };
+    const models = stub(fat);
+    const base = sceneOf(1);
+    // far parts already built, as the scene stage leaves them
+    const scene = {
+      ...base,
+      objects: base.objects.map((o) => ({
+        ...o,
+        parts: models.build({
+          type: "stub",
+          box: o.box,
+          turned: false,
+          lod: "far",
+          state: o.state,
+        }),
+      })),
+    } as SceneGraph;
+    const built = buildModelWithDiagnostics({
+      ...inputs(scene, models),
+      lodOverrides: new Map<string, DetailLod>([["n01", "far"]]),
+    });
+    expect(lodsOf(built.model.scene)["n01"]).toBe("far");
+    expect(countLayerElements(built.model.layers)).toBeGreaterThan(ELEMENT_BUDGET);
+    expect(built.diagnostics.map((d) => d.code)).not.toContain("budget/detail");
+  });
+
+  test("the first candidate over the fast-accept limit is measured once, not twice", () => {
+    const parts: Parts = { far: 1, near: 12, open: 94 };
+    const scene = busyScene(12, 80);
+    const seen: RenderModel[] = [];
+    const built = buildModelWithDiagnostics({
+      ...inputs(scene, stub(parts)),
+      // the emitted SVG of the first candidate is over; every later one fits
+      measure: (m) => {
+        seen.push(m);
+        return seen.length === 1 ? ELEMENT_BUDGET + 1 : 100;
+      },
+    });
+    expect(countLayerElements(seen[0]!.layers)).toBeGreaterThan(fastAcceptLimit(scene));
+    expect(seen.filter((m) => m === seen[0])).toHaveLength(1);
+    expect(seen.length).toBe(2);
+    expect(built.diagnostics.map((d) => d.code)).toContain("budget/detail");
   });
 
   test("an over-budget scene steps detail down in stepDownOrder, to at most 5000 elements", () => {
