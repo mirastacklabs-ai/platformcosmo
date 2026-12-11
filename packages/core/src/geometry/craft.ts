@@ -1,9 +1,17 @@
-import type { DetailLod, FaceFeature, FaceName, FaceRect, ScenePart } from "../contracts/index.js";
+import type {
+  Box3,
+  DetailLod,
+  FaceFeature,
+  FaceName,
+  FaceRect,
+  ScenePart,
+} from "../contracts/index.js";
 import { faceFrame } from "./faces.js";
 
 export interface CraftIssue {
   part: string;
-  rule: "outside-face" | "overlap" | "loose-line" | "bare-face" | "subject-count";
+  rule:
+    "outside-face" | "overlap" | "loose-line" | "bare-face" | "subject-count" | "outside-envelope";
   detail: string;
 }
 
@@ -44,6 +52,14 @@ function touches(a: FaceRect, b: FaceRect): boolean {
 }
 
 const near = (a: number, b: number) => Math.abs(a - b) <= TOUCH_EPS;
+
+function containsBox(outer: Box3, inner: Box3): boolean {
+  return (["x", "y", "z"] as const).every(
+    (k) =>
+      inner.origin[k] >= outer.origin[k] - TOUCH_EPS &&
+      inner.origin[k] + inner.size[k] <= outer.origin[k] + outer.size[k] + TOUCH_EPS,
+  );
+}
 
 const fmt = (r: FaceRect) => `(${r.u}, ${r.v}, ${r.w}, ${r.h})`;
 
@@ -132,10 +148,22 @@ function lintPart(p: ScenePart, lod: DetailLod, out: CraftIssue[]): void {
 /** Craft checks for a hardware model's parts; issues are sorted by (part, rule, detail). */
 export function craftLint(parts: readonly ScenePart[], lod: DetailLod): CraftIssue[] {
   const out: CraftIssue[] = [];
+  // One level: a child's own `children` are ignored (contracts/scene.ts).
+  const flat: ScenePart[] = [];
   for (const p of parts) {
     lintPart(p, lod, out);
-    // One level: a child's own `children` are ignored (contracts/scene.ts).
-    for (const c of p.children ?? []) lintPart(c, lod, out);
+    flat.push(p);
+    for (const c of p.children ?? []) {
+      lintPart(c, lod, out);
+      flat.push(c);
+      if (!containsBox(p.box, c.box)) {
+        out.push({
+          part: c.id,
+          rule: "outside-envelope",
+          detail: `box leaves the envelope of ${p.id}`,
+        });
+      }
+    }
   }
 
   const subjects = parts.filter((p) => p.material === "subject");

@@ -145,4 +145,24 @@ describe("craftLint", () => {
       "b:bare-face",
     ]);
   });
+
+  test("outside-envelope: a child must lie inside its parent's box", () => {
+    const kid = (id: string, o: { x: number; y: number; z: number }): ScenePart =>
+      part(id, cover(), { box: { origin: o, size: { x: 1, y: 1, z: 0.5 } } });
+    const group = (kids: ScenePart[]): ScenePart =>
+      part("g", [], {
+        material: "subject",
+        group: "g",
+        box: { origin: { x: 0, y: 0, z: 0 }, size: { x: 2, y: 1, z: 0.75 } },
+        children: kids,
+      });
+    const ok = group([kid("a", { x: 0, y: 0, z: 0 }), kid("b", { x: 1, y: 0, z: 0.25 })]);
+    expect(rules([ok], "open")).toEqual([]);
+    const bad = group([kid("a", { x: 0, y: 0, z: 0 }), kid("b", { x: 1.5, y: 0, z: 0.25 })]);
+    const out = craftLint([bad], "open");
+    expect(out.map((i) => `${i.part}:${i.rule}`)).toEqual(["b:outside-envelope"]);
+    // within the 1e-6 tolerance
+    const edge = group([kid("a", { x: 1 + 5e-7, y: 0, z: 0 })]);
+    expect(rules([edge], "open")).toEqual([]);
+  });
 });

@@ -153,18 +153,24 @@ const led: FaceFeature = {
   kind: "led",
 };
 
-/** One module: a chassis with a fins part inside, as children. */
+/** One module: a group whose envelope is the union of its children (base, body, fin block). */
 function module(i: number, at = unit(i * 3, 0, 0), extra: Partial<ScenePart> = {}): ScenePart {
   const o = at;
   return {
     id: `m${i}`,
     primitive: "cube",
     tone: "metal",
-    box: { origin: o, size: unit(2, 2, 1) },
-    material: "chassis",
-    bevel: 0.02,
+    box: { origin: o, size: unit(2, 2, 1.75) },
     shareKey: "gpu-node.open.gpu-module",
     children: [
+      {
+        id: `m${i}-base`,
+        primitive: "cube",
+        tone: "metal",
+        box: { origin: o, size: unit(2, 2, 1) },
+        material: "chassis",
+        bevel: 0.02,
+      },
       {
         id: `m${i}-body`,
         primitive: "cube",
@@ -241,7 +247,13 @@ describe("model-side sharing", () => {
   });
 
   test("state LEDs are never shared", () => {
-    const withLed = (i: number) => module(i, undefined, { features: [led] });
+    const withLed = (i: number) => {
+      const m = module(i);
+      return {
+        ...m,
+        children: m.children!.map((c, k) => (k === 0 ? { ...c, features: [led] } : c)),
+      };
+    };
     const svg = render(sceneOf([withLed(0), withLed(1), module(2)], "down"));
     // the LED modules draw inline; only the plain module is shared
     expect(svg).toContain(`class="${PX}-hf-led ${PX}-led"`);
@@ -250,7 +262,7 @@ describe("model-side sharing", () => {
     expect(svg).toContain(`.${PX}-s-down .${PX}-led{`);
     // a LED on a child, and a tone led part, also keep the subtree inline
     const kidLed = module(3);
-    const kid = { ...kidLed.children![0]!, features: [led] };
+    const kid = { ...kidLed.children![1]!, features: [led] };
     const toneLed = { ...module(4), tone: "led" as const };
     const svg2 = render(sceneOf([{ ...kidLed, children: [kid] }, toneLed], "down"));
     expect(useHrefs(svg2)).toHaveLength(0);
@@ -290,6 +302,18 @@ describe("model-side sharing", () => {
     // the same two parts at translation-equal origins still share one def
     const same = [skew(module(0, unit(0, 0, 0))), skew(module(1, unit(3, 0, 0)))];
     expect(defIds(render(sceneOf(same)))).toHaveLength(1);
+  });
+
+  test("a part with children is a group: it draws nothing of its own", () => {
+    const m = module(0);
+    const decorated: ScenePart = {
+      ...m,
+      material: "chassis",
+      bevel: 0.05,
+      features: [led],
+      fins: { axis: "x", count: 4, base: 0.25, thickness: 0.5 },
+    };
+    expect(render(sceneOf([decorated]), true)).toBe(render(sceneOf([m]), true));
   });
 
   test("children are one level: a grandchild is not drawn", () => {

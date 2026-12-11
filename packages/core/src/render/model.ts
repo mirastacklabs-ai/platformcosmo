@@ -516,11 +516,12 @@ export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
         part.state && part.state !== o.state
           ? h("g", { class: ids.stateClass(part.state) }, ...kids)
           : h("g", null, ...kids);
-      // A part with children: its own faces, then each child (one level) as a part of its own.
-      const drawTree = (part: ScenePart, proj: Projection): SvgNode[] => [
-        ...drawOwn(part, proj),
-        ...(part.children ?? []).map((c) => wrap(c, drawOwn(c, proj))),
-      ];
+      // A part with children is a group: it draws only its children (one level), each as a part
+      // of its own; its `box` is just the envelope.
+      const drawTree = (part: ScenePart, proj: Projection): SvgNode[] =>
+        part.children !== undefined && part.children.length > 0
+          ? part.children.map((c) => wrap(c, drawOwn(c, proj)))
+          : drawOwn(part, proj);
       for (const part of o.parts) {
         if (part.shareKey === undefined || inputs.inlineShared === true || hasLed(part)) {
           faceNodes.push(wrap(part, drawTree(part, projection)));

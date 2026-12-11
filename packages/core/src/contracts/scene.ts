@@ -55,7 +55,10 @@ export interface ScenePart {
   /** Unique within its object, matches `^[a-z0-9_.-]+$`. */
   readonly id: string;
   readonly primitive: PrimitiveKind;
-  /** World space. */
+  /**
+   * World space. For a part with `children` it is only the envelope: it orders the group as one
+   * depth item and anchors shared defs; the group draws nothing of its own.
+   */
   readonly box: Box3;
   readonly tone: PartTone;
   readonly state?: ObjectState;
@@ -80,9 +83,11 @@ export interface ScenePart {
   /** Grouping key for craft-lint subject-count: parts sharing it count as one subject. */
   readonly group?: string;
   /**
-   * Sub-parts drawn with the part: world space, back to front, after the part's own faces.
-   * The part's `box` is the envelope and the whole subtree is one depth item. One level only:
-   * a child's own `children` are ignored (by the renderer and by craft lint).
+   * Sub-parts of a group: world space, back to front. A part with a non-empty `children` draws
+   * nothing of its own (no faces, bevel, features or fins); only its children are drawn. Its `box`
+   * is the envelope and must contain every child (craft lint: `outside-envelope`); the whole
+   * subtree is one depth item. One level only: a child's own `children` are ignored (by the
+   * renderer and by craft lint).
    */
   readonly children?: readonly ScenePart[];
   /**
@@ -102,7 +107,10 @@ export interface SceneObject {
   readonly type: SpecNodeType | string;
   readonly category: NodeCategory;
   readonly primitive: PrimitiveKind;
-  /** World space. */
+  /**
+   * World space. For a part with `children` it is only the envelope: it orders the group as one
+   * depth item and anchors shared defs; the group draws nothing of its own.
+   */
   readonly box: Box3;
   readonly label?: string;
   readonly badge?: string;
