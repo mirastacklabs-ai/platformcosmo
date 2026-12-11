@@ -19,7 +19,7 @@ import type { SpecFlowKind, SpecNodeType, SpecState } from "../schema/types.gen.
 import type { SceneAssemblies } from "./assembly.js";
 import type { Diagnostic } from "./diagnostics.js";
 import type { Box3, PrimitiveKind, Vec3 } from "./geometry.js";
-import type { FaceFeature, HardwareMaterial } from "./hardware.js";
+import type { FaceFeature, FinSpec, HardwareMaterial } from "./hardware.js";
 
 /** Theme palette bucket for a node (PLAN §8 semantic type families, plus DC). */
 export type NodeCategory =
@@ -55,7 +55,10 @@ export interface ScenePart {
   /** Unique within its object, matches `^[a-z0-9_.-]+$`. */
   readonly id: string;
   readonly primitive: PrimitiveKind;
-  /** World space. */
+  /**
+   * World space. For a part with `children` it is only the envelope: it orders the group as one
+   * depth item and anchors shared defs; the group draws nothing of its own.
+   */
   readonly box: Box3;
   readonly tone: PartTone;
   readonly state?: ObjectState;
@@ -72,8 +75,29 @@ export interface ScenePart {
   readonly bevel?: number;
   /** Face details, drawn in order on top of the part; only on a box-like part with `material`. */
   readonly features?: readonly FaceFeature[];
+  /**
+   * Heat-sink fins, drawn as one depth item with the part. Only on a `cube` part with
+   * `material` (as in assemblies' `box`); on a slab, a platform or any other part it is ignored and the output is byte-identical to the part without `fins`.
+   */
+  readonly fins?: FinSpec;
   /** Grouping key for craft-lint subject-count: parts sharing it count as one subject. */
   readonly group?: string;
+  /**
+   * Sub-parts of a group: world space, back to front. A part with a non-empty `children` draws
+   * nothing of its own (no faces, bevel, features or fins); only its children are drawn. Its `box`
+   * is the envelope and must contain every child (craft lint: `outside-envelope`); the whole
+   * subtree is one depth item. One level only: a child's own `children` are ignored (by the
+   * renderer and by craft lint).
+   * @experimental
+   */
+  readonly children?: readonly ScenePart[];
+  /**
+   * Parts with equal `shareKey` are identical up to translation, so the renderer draws one once
+   * into a shared def and places it with `<use>`. A subtree with a LED (a `led` feature or
+   * `tone: "led"`) or with any element `id` (non-hardware faces) is drawn inline instead.
+   * @experimental
+   */
+  readonly shareKey?: string;
 }
 
 /** A drawable solid: a spec node, a DC rack/equipment, or a DC slot device. */
@@ -85,7 +109,10 @@ export interface SceneObject {
   readonly type: SpecNodeType | string;
   readonly category: NodeCategory;
   readonly primitive: PrimitiveKind;
-  /** World space. */
+  /**
+   * World space. For a part with `children` it is only the envelope: it orders the group as one
+   * depth item and anchors shared defs; the group draws nothing of its own.
+   */
   readonly box: Box3;
   readonly label?: string;
   readonly badge?: string;

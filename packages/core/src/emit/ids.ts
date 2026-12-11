@@ -114,6 +114,7 @@ export function createIds(
     edgePath: (id) => `${p}-ep_${seg(id)}`,
     flow: (id) => `${p}-fl_${seg(id)}`,
     icon: (ref) => `${p}-i_${encodeRef(ref)}`,
+    shared: (key, hash) => `${p}-u_${seg(key)}__${hash}`,
     caption: () => `${p}-cap`,
     legend: () => `${p}-legend`,
     captionStep: (step) => `${p}-cap_${step}`,
