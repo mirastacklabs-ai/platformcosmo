@@ -134,7 +134,8 @@ export function craftLint(parts: readonly ScenePart[], lod: DetailLod): CraftIss
   const out: CraftIssue[] = [];
   for (const p of parts) {
     lintPart(p, lod, out);
-    // Task 12 recurses into `p.children` here.
+    // One level: a child's own `children` are ignored (contracts/scene.ts).
+    for (const c of p.children ?? []) lintPart(c, lod, out);
   }
 
   const subjects = parts.filter((p) => p.material === "subject");

@@ -1,13 +1,22 @@
 import { describe, expect, test } from "vitest";
 import type {
   AnimationLayer,
+  FaceFeature,
   Layer,
   RenderModel,
   SceneGraph,
+  ScenePart,
   SvgNode,
+  ThemeTokens,
 } from "../src/contracts/index.js";
 import { SHARED_DEF_TAG, createIds, emit, h } from "../src/emit/index.js";
+import { rasterize } from "../src/export/index.js";
+import { decodePng } from "../src/export/png.js";
 import { createProjection } from "../src/geometry/index.js";
+import { craftLint } from "../src/geometry/craft.js";
+import { buildModel } from "../src/render/index.js";
+import { themeRegistry } from "../../themes/src/index.js";
+import { loadBalancerScene } from "./fixtures/scene.js";
 import { fixtureTheme } from "./fixtures/theme.js";
 
 const scene: SceneGraph = {
@@ -131,5 +140,220 @@ describe("shared defs", () => {
     expect(defsOf(out)).toContain(`<g id="${ID}">`);
     expect(defsOf(out)).not.toContain("var(");
     expect(out).not.toContain("var(");
+  });
+});
+
+// ---- model-side sharing (Task 12) ----
+
+const PX = "pc-test";
+const lightTheme = themeRegistry.get("light") as ThemeTokens;
+const unit = (x: number, y: number, z: number) => ({ x, y, z });
+const led: FaceFeature = {
+  face: "left",
+  rect: { u: 0.1, v: 0.1, w: 0.1, h: 0.1 },
+  role: "led",
+  kind: "led",
+};
+
+/** One module: a chassis with a fins part inside, as children. */
+function module(i: number, at = unit(i * 3, 0, 0), extra: Partial<ScenePart> = {}): ScenePart {
+  const o = at;
+  return {
+    id: `m${i}`,
+    primitive: "cube",
+    tone: "metal",
+    box: { origin: o, size: unit(2, 2, 1) },
+    material: "chassis",
+    bevel: 0.02,
+    shareKey: "gpu-node.open.gpu-module",
+    children: [
+      {
+        id: `m${i}-body`,
+        primitive: "cube",
+        tone: "metal",
+        box: { origin: unit(o.x + 0.25, o.y + 0.25, o.z + 1), size: unit(1.5, 1.5, 0.25) },
+        material: "chassis",
+        features: [
+          {
+            face: "left",
+            rect: { u: 0.2, v: 0.05, w: 0.6, h: 0.1 },
+            role: "slot",
+            kind: "slots",
+            cols: 3,
+            rows: 1,
+            round: false,
+          },
+        ],
+      },
+      {
+        id: `m${i}-sink`,
+        primitive: "cube",
+        tone: "metal",
+        box: { origin: unit(o.x + 0.25, o.y + 0.25, o.z + 1.25), size: unit(1.5, 1.5, 0.5) },
+        material: "chassis",
+        fins: { axis: "x", count: 4, base: 0.25, thickness: 0.5 },
+      },
+    ],
+    ...extra,
+  };
+}
+
+function sceneOf(parts: ScenePart[], state: "healthy" | "down" = "healthy"): SceneGraph {
+  const base = loadBalancerScene();
+  return { ...base, objects: base.objects.map((o, i) => (i === 0 ? { ...o, state, parts } : o)) };
+}
+
+const noMotion: AnimationLayer = { css: "", defs: [], layers: {}, duration: 0 };
+function render(s: SceneGraph, inlineShared = false, target?: "raster"): string {
+  const m = buildModel({
+    scene: s,
+    theme: lightTheme,
+    font: "system",
+    prefix: PX,
+    ...(inlineShared ? { inlineShared } : {}),
+  });
+  return emit(m, noMotion, { font: "system", ...(target ? { target } : {}) });
+}
+const eight = () => Array.from({ length: 8 }, (_, i) => module(i));
+const defIds = (svg: string) =>
+  [...defsOf(svg).matchAll(/<g id="(pc-test-u_[^"]*)"/g)].map((m) => m[1]);
+const useHrefs = (svg: string) =>
+  [...svg.matchAll(/<use href="#(pc-test-u_[^"]*)"/g)].map((m) => m[1]);
+
+describe("model-side sharing", () => {
+  test("eight identical modules: one def, eight uses, under half the bytes", () => {
+    const svg = render(sceneOf(eight()));
+    expect(defIds(svg)).toHaveLength(1);
+    expect(useHrefs(svg)).toHaveLength(8);
+    expect(new Set(useHrefs(svg)).size).toBe(1);
+    const inline = render(sceneOf(eight()), true);
+    expect(inline).not.toContain("<use");
+    // the modules' own bytes: the objects layer plus the defs (the rest of the scene is shared)
+    const partBytes = (x: string) =>
+      (/<g id="pc-test-ly_objects"[\s\S]*?<\/g><g id="pc-test-ly_labels"/.exec(x)?.[0].length ??
+        0) + defsOf(x).length;
+    expect(partBytes(svg)).toBeLessThan(partBytes(inline) * 0.5);
+    expect(svg).toBe(render(sceneOf(eight())));
+  });
+
+  test("a use carries the origin through fmt: never -0", () => {
+    const svg = render(sceneOf([module(0, unit(0, 0, 0)), module(1, unit(1, 1, 0))]));
+    expect(svg).toMatch(/<use href="#pc-test-u_[^"]*" x="0" y="0"/);
+    expect(svg).not.toMatch(/<use [^>]*[xy]="-0"/);
+  });
+
+  test("state LEDs are never shared", () => {
+    const withLed = (i: number) => module(i, undefined, { features: [led] });
+    const svg = render(sceneOf([withLed(0), withLed(1), module(2)], "down"));
+    // the LED modules draw inline; only the plain module is shared
+    expect(svg).toContain(`class="${PX}-hf-led ${PX}-led"`);
+    expect(defsOf(svg)).not.toContain(`${PX}-led`);
+    expect(useHrefs(svg)).toHaveLength(1);
+    expect(svg).toContain(`.${PX}-s-down .${PX}-led{`);
+    // a LED on a child, and a tone led part, also keep the subtree inline
+    const kidLed = module(3);
+    const kid = { ...kidLed.children![0]!, features: [led] };
+    const toneLed = { ...module(4), tone: "led" as const };
+    const svg2 = render(sceneOf([{ ...kidLed, children: [kid] }, toneLed], "down"));
+    expect(useHrefs(svg2)).toHaveLength(0);
+    expect(defIds(svg2)).toHaveLength(0);
+  });
+
+  test("a subtree with element ids is drawn inline", () => {
+    const plainKid: ScenePart = {
+      id: "plain",
+      primitive: "cube",
+      tone: "metal",
+      box: { origin: unit(0.2, 0.2, 1), size: unit(1, 1, 0.3) },
+    };
+    const parts = [0, 1].map((i) => module(i, undefined, { children: [plainKid] }));
+    const svg = render(sceneOf(parts));
+    expect(useHrefs(svg)).toHaveLength(0);
+    expect(defIds(svg)).toHaveLength(0);
+    expect(svg).toMatch(/id="[^"]*-f_[^"]*__plain__/);
+  });
+
+  test("equal keys whose local drawing differs get separate defs and never throw", () => {
+    // A child at 0.1234 tiles is 3.9488 px: the second part sits 0.0007 tiles (0.02 px) off the
+    // first, so `round2(p - O)` rounds its corners differently though both share a key.
+    const skew = (m: ScenePart): ScenePart => ({
+      ...m,
+      children: m.children!.map((c, i) =>
+        i === 0
+          ? c
+          : { ...c, box: { ...c.box, origin: { ...c.box.origin, x: c.box.origin.x + 0.1234 } } },
+      ),
+    });
+    const parts = [skew(module(0, unit(0, 0, 0))), skew(module(1, unit(3.0007, 0, 0)))];
+    const svg = render(sceneOf(parts));
+    expect(defIds(svg)).toHaveLength(2);
+    expect(useHrefs(svg)).toHaveLength(2);
+    expect(new Set(useHrefs(svg)).size).toBe(2);
+    // the same two parts at translation-equal origins still share one def
+    const same = [skew(module(0, unit(0, 0, 0))), skew(module(1, unit(3, 0, 0)))];
+    expect(defIds(render(sceneOf(same)))).toHaveLength(1);
+  });
+
+  test("children are one level: a grandchild is not drawn", () => {
+    const m = module(0);
+    const deep: ScenePart = {
+      ...m.children![0]!,
+      id: "deep",
+      features: [],
+      children: [
+        {
+          ...m.children![0]!,
+          id: "grand",
+          features: [
+            {
+              face: "top",
+              rect: { u: 0.1, v: 0.1, w: 0.4, h: 0.1 },
+              role: "slot",
+              kind: "slots",
+              cols: 1,
+              rows: 1,
+              round: false,
+            },
+          ],
+        },
+      ],
+    };
+    const bare: ScenePart = { ...deep, children: [] };
+    const a = render(sceneOf([{ ...m, children: [deep] }]));
+    const b = render(sceneOf([{ ...m, children: [bare] }]));
+    expect(a).toBe(b);
+  });
+
+  test("craftLint reports child issues under the child's id, one level deep", () => {
+    const bad: FaceFeature = {
+      face: "left",
+      rect: { u: 5, v: 0, w: 1, h: 0.1 },
+      role: "slot",
+      kind: "slots",
+      cols: 1,
+      rows: 1,
+      round: false,
+    };
+    const child: ScenePart = { ...module(0).children![0]!, id: "kid", features: [bad] };
+    const grand: ScenePart = { ...child, id: "grand" };
+    const issues = craftLint(
+      [{ ...module(0), children: [{ ...child, children: [grand] }] }],
+      "open",
+    );
+    const parts = issues.filter((i) => i.rule === "outside-face").map((i) => i.part);
+    expect(parts).toEqual(["kid"]);
+  });
+
+  // Boxes sit on binary fractions (0.25, 0.5): decimal coordinates like 0.2 differ by one f32
+  // ulp between `x + <use x>` and the absolute value, which flips a few anti-aliased edge pixels.
+  test("PNG is identical with and without shared defs", async () => {
+    const png = async (inline: boolean) => {
+      const svg = render(sceneOf(eight()), inline, "raster");
+      expect(svg).not.toContain("var(");
+      return decodePng(await rasterize(svg, { scale: 2, fonts: [] })).data;
+    };
+    const shared = await png(false);
+    const inline = await png(true);
+    expect(Buffer.from(shared).equals(Buffer.from(inline))).toBe(true);
   });
 });

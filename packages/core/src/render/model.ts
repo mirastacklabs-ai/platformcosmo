@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type {
   Box3,
   Diagnostic,
@@ -9,11 +10,13 @@ import type {
   Layer,
   ObjectAnchor,
   PrimitiveKind,
+  Projection,
   Rect,
   RenderModel,
   SceneEdge,
   SceneGraph,
   SceneObject,
+  ScenePart,
   SvgNode,
   ThemeTokens,
   Vec2,
@@ -25,9 +28,9 @@ import { levelOf } from "../scene/assembly/levels.js";
 import { buildAssemblyRender, type StaticItem } from "./assembly/index.js";
 import { buildBoards } from "./boards/index.js";
 import { hardwareDecor, hardwareFaceClass, hardwareFins } from "./hardware.js";
-import { createIds, iconDef } from "../emit/index.js";
+import { SHARED_DEF_TAG, createIds, iconDef } from "../emit/index.js";
 import { zoomFor } from "../anim/timeline.js";
-import { h } from "../emit/xml.js";
+import { h, serialize } from "../emit/xml.js";
 import {
   boundsOfPoints,
   createProjection,
@@ -62,6 +65,8 @@ export interface ModelInputs {
   /** Schema 1.2.0: the spec and prepared images, for figure panels (the scene carries ids only). */
   readonly spec?: PlatformCosmoSpec;
   readonly images?: ImageAssetResolver;
+  /** Internal, for tests: draw every `shareKey` part inline (no shared defs). */
+  readonly inlineShared?: boolean;
 }
 
 export interface BuiltModel {
@@ -72,6 +77,19 @@ export interface BuiltModel {
 const MARGIN_FOCUS = 12;
 /** Primitives with the left/right/top box faces that hardware tones, bevels and features need. */
 const BOX_LIKE: ReadonlySet<PrimitiveKind> = new Set(["cube", "slab", "platform"]);
+/** True when the part or one of its children is a LED (state LEDs cannot live in a shared def). */
+function hasLed(part: ScenePart): boolean {
+  const own = (p: ScenePart) =>
+    p.tone === "led" || (p.features ?? []).some((f) => f.role === "led");
+  return own(part) || (part.children ?? []).some(own);
+}
+
+/** True when the node or a descendant has an `id` attribute (a `<use>` copy would repeat it). */
+function hasId(n: SvgNode): boolean {
+  if (typeof n === "string" || "raw" in n) return false;
+  return n.attrs?.id !== undefined || (n.children ?? []).some(hasId);
+}
+
 /** DC floor objects drawn flat with the ground, before edges. */
 const FLOOR_TYPES: ReadonlySet<string> = new Set(["floor-grid", "perforated-tiles"]);
 const CABLE_PREFIX = "\u0001cable:";
@@ -394,6 +412,8 @@ export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
     placed.push(r);
   };
 
+  // Shared sub-assembly defs already placed in this model (one placeholder per id).
+  const sharedDone = new Set<string>();
   let openSeg: { edgeId: string; id: string; cls: string; pts: Vec2[] } | undefined;
   const flushSeg = () => {
     if (!openSeg) return;
@@ -457,45 +477,82 @@ export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
         : layers.objects;
     const faceNodes: SvgNode[] = [];
     if (o.parts && o.parts.length > 0) {
-      for (const part of o.parts) {
+      // One part's own faces; hardware faces carry no ids, other faces do.
+      const drawOwn = (part: ScenePart, proj: Projection): SvgNode[] => {
         const finned =
           part.material && part.fins && validFins(part.fins) && BOX_LIKE.has(part.primitive)
-            ? finPaths(part.box, part.fins, projection)
+            ? finPaths(part.box, part.fins, proj)
             : undefined;
         // Fins: bevel and features sit on the solid base (none when it is 0), under the fins.
         const host = finned ? finned.host : part.box;
-        const kids: SvgNode[] =
-          part.material && BOX_LIKE.has(part.primitive)
-            ? [
-                ...(finned?.base ?? primitiveFaces(part.primitive, part.box, projection)).map((f) =>
-                  h("path", {
-                    class: hardwareFaceClass(
-                      P,
-                      part.material as HardwareMaterial,
-                      faceToneOf(f.face),
-                    ),
-                    d: faceToPath(f),
-                  }),
-                ),
-                ...(host === undefined
-                  ? []
-                  : hardwareDecor(host, part.bevel, part.features, projection, P, ids.ledClass())),
-                ...(finned && part.fins
-                  ? hardwareFins(P, part.material, part.fins.axis, finned)
-                  : []),
-              ]
-            : primitiveFaces(part.primitive, part.box, projection).map((f) =>
+        return part.material && BOX_LIKE.has(part.primitive)
+          ? [
+              ...(finned?.base ?? primitiveFaces(part.primitive, part.box, proj)).map((f) =>
                 h("path", {
-                  id: ids.face(o.id, f.face, part.id),
-                  class: `${P}-face ${P}-p-${part.tone}-${f.face}${part.tone === "led" ? ` ${ids.ledClass()}` : ""}`,
+                  class: hardwareFaceClass(
+                    P,
+                    part.material as HardwareMaterial,
+                    faceToneOf(f.face),
+                  ),
                   d: faceToPath(f),
                 }),
-              );
-        faceNodes.push(
-          part.state && part.state !== o.state
-            ? h("g", { class: ids.stateClass(part.state) }, ...kids)
-            : h("g", null, ...kids),
-        );
+              ),
+              ...(host === undefined
+                ? []
+                : hardwareDecor(host, part.bevel, part.features, proj, P, ids.ledClass())),
+              ...(finned && part.fins
+                ? hardwareFins(P, part.material, part.fins.axis, finned)
+                : []),
+            ]
+          : primitiveFaces(part.primitive, part.box, proj).map((f) =>
+              h("path", {
+                id: ids.face(o.id, f.face, part.id),
+                class: `${P}-face ${P}-p-${part.tone}-${f.face}${part.tone === "led" ? ` ${ids.ledClass()}` : ""}`,
+                d: faceToPath(f),
+              }),
+            );
+      };
+      const wrap = (part: ScenePart, kids: SvgNode[]): SvgNode =>
+        part.state && part.state !== o.state
+          ? h("g", { class: ids.stateClass(part.state) }, ...kids)
+          : h("g", null, ...kids);
+      // A part with children: its own faces, then each child (one level) as a part of its own.
+      const drawTree = (part: ScenePart, proj: Projection): SvgNode[] => [
+        ...drawOwn(part, proj),
+        ...(part.children ?? []).map((c) => wrap(c, drawOwn(c, proj))),
+      ];
+      for (const part of o.parts) {
+        if (part.shareKey === undefined || inputs.inlineShared === true || hasLed(part)) {
+          faceNodes.push(wrap(part, drawTree(part, projection)));
+          continue;
+        }
+        // Drawn relative to the part's origin, so equal parts give equal bytes anywhere.
+        const at = projection.project(part.box.origin);
+        const local: Projection = {
+          tileWidth: projection.tileWidth,
+          zScale: projection.zScale,
+          project: (p) => {
+            const q = projection.project(p);
+            return { x: round2(q.x - at.x), y: round2(q.y - at.y) };
+          },
+        };
+        const drawn = drawTree(part, local);
+        if (drawn.some(hasId)) {
+          faceNodes.push(wrap(part, drawTree(part, projection)));
+          continue;
+        }
+        const hash = createHash("sha256")
+          .update(serialize(h("g", null, ...drawn)))
+          .digest("hex")
+          .slice(0, 12);
+        const sid = ids.shared(part.shareKey, hash);
+        const kids: SvgNode[] = [];
+        if (!sharedDone.has(sid)) {
+          sharedDone.add(sid);
+          kids.push(h(SHARED_DEF_TAG, { id: sid }, ...drawn));
+        }
+        kids.push(h("use", { href: `#${sid}`, x: fmt(at.x), y: fmt(at.y) }));
+        faceNodes.push(wrap(part, kids));
       }
     } else {
       for (const f of primitiveFaces(o.primitive, o.box, projection)) {
