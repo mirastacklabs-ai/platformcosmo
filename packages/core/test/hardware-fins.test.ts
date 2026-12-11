@@ -127,6 +127,17 @@ describe("fins on scene parts", () => {
   test("an invalid spec renders as a plain hardware box", () => {
     expect(render(part({ fins: { ...fins, count: 0 } }))).toBe(render(part({})));
   });
+
+  test("an invalid spec on a slab is byte-identical to no fins", () => {
+    for (const bad of [
+      { ...fins, count: 0 },
+      { ...fins, thickness: 0 },
+    ]) {
+      expect(render(part({ primitive: "slab", fins: bad }))).toBe(
+        render(part({ primitive: "slab" })),
+      );
+    }
+  });
 });
 
 test("hface-nostroke removes the stroke", () => {
@@ -171,6 +182,16 @@ describe("fins on assembly leaves", () => {
     expect(iOcc).toBeLessThan(svg.lastIndexOf("pc-h-chassis-top"));
     expect(count(svg, "pc-hface ")).toBe(6);
     expect(count(svg, 'class="pc-hface pc-h-chassis-lit"')).toBe(2);
+  });
+
+  test("an invalid spec is byte-identical to no fins", () => {
+    for (const bad of [
+      { ...fins, count: 0 },
+      { ...fins, thickness: 1 },
+      { ...fins, base: NaN },
+    ]) {
+      expect(draw({ material: "chassis", fins: bad })).toBe(draw({ material: "chassis" }));
+    }
   });
 
   test("fins are ignored on a plate or without material", () => {

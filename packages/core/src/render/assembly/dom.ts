@@ -38,6 +38,7 @@ import {
   faceToneOf,
   facingTone,
   finPaths,
+  validFins,
   faceToPath,
   fmt,
   partGeometryFaces,
@@ -158,7 +159,7 @@ function facesOf(
     if (prim.kind !== "stud") flushStuds();
     const kids: SvgNode[] = [];
     const finned =
-      hw !== undefined && prim.kind === "box" && prim.fins !== undefined
+      hw !== undefined && prim.kind === "box" && prim.fins !== undefined && validFins(prim.fins)
         ? finPaths(prim.box, prim.fins, ctx.projection)
         : undefined;
     const faces: readonly PartFace[] = finned?.base ?? g.faces;

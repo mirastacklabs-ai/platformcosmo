@@ -33,6 +33,7 @@ import {
   createProjection,
   faceToneOf,
   finPaths,
+  validFins,
   faceToPath,
   fmt,
   primitiveFaces,
@@ -458,7 +459,7 @@ export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
     if (o.parts && o.parts.length > 0) {
       for (const part of o.parts) {
         const finned =
-          part.material && part.fins && BOX_LIKE.has(part.primitive)
+          part.material && part.fins && validFins(part.fins) && BOX_LIKE.has(part.primitive)
             ? finPaths(part.box, part.fins, projection)
             : undefined;
         // Fins: bevel and features sit on the solid base (none when it is 0), under the fins.

@@ -18,7 +18,8 @@ export interface FinPaths {
   tops: string;
 }
 
-const validFins = (f: FinSpec): boolean =>
+/** Whether a spec draws fins: callers treat an invalid one exactly like no `fins`. */
+export const validFins = (f: FinSpec): boolean =>
   (f.axis === "x" || f.axis === "y") &&
   Number.isInteger(f.count) &&
   f.count > 0 &&
