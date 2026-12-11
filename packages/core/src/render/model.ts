@@ -84,6 +84,20 @@ function hasLed(part: ScenePart): boolean {
   return own(part) || (part.children ?? []).some(own);
 }
 
+/**
+ * Records a shared def's drawing under its id: true the first time, false for an equal repeat,
+ * and a throw when the same id comes with a different drawing (a hash-prefix collision).
+ */
+export function claimShared(done: Map<string, string>, sid: string, serialized: string): boolean {
+  const prior = done.get(sid);
+  if (prior === undefined) {
+    done.set(sid, serialized);
+    return true;
+  }
+  if (prior !== serialized) throw new Error(`shared def ${sid} differs`);
+  return false;
+}
+
 /** True when the node or a descendant has an `id` attribute (a `<use>` copy would repeat it). */
 function hasId(n: SvgNode): boolean {
   if (typeof n === "string" || "raw" in n) return false;
@@ -412,8 +426,8 @@ export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
     placed.push(r);
   };
 
-  // Shared sub-assembly defs already placed in this model (one placeholder per id).
-  const sharedDone = new Set<string>();
+  // Shared sub-assembly defs already placed in this model (one placeholder per id), by content.
+  const sharedDone = new Map<string, string>();
   let openSeg: { edgeId: string; id: string; cls: string; pts: Vec2[] } | undefined;
   const flushSeg = () => {
     if (!openSeg) return;
@@ -542,14 +556,11 @@ export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
           faceNodes.push(wrap(part, drawTree(part, projection)));
           continue;
         }
-        const hash = createHash("sha256")
-          .update(serialize(h("g", null, ...drawn)))
-          .digest("hex")
-          .slice(0, 12);
+        const serialized = serialize(h("g", null, ...drawn));
+        const hash = createHash("sha256").update(serialized).digest("hex").slice(0, 12);
         const sid = ids.shared(part.shareKey, hash);
         const kids: SvgNode[] = [];
-        if (!sharedDone.has(sid)) {
-          sharedDone.add(sid);
+        if (claimShared(sharedDone, sid, serialized)) {
           kids.push(h(SHARED_DEF_TAG, { id: sid }, ...drawn));
         }
         kids.push(h("use", { href: `#${sid}`, x: fmt(at.x), y: fmt(at.y) }));

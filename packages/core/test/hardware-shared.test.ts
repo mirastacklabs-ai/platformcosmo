@@ -10,11 +10,15 @@ import type {
   ThemeTokens,
 } from "../src/contracts/index.js";
 import { SHARED_DEF_TAG, createIds, emit, h } from "../src/emit/index.js";
+import { serialize } from "../src/emit/xml.js";
 import { rasterize } from "../src/export/index.js";
 import { decodePng } from "../src/export/png.js";
 import { createProjection } from "../src/geometry/index.js";
 import { craftLint } from "../src/geometry/craft.js";
 import { buildModel } from "../src/render/index.js";
+import { withIdSuffix } from "../src/render/assembly/dom.js";
+import { claimShared } from "../src/render/model.js";
+import type { DomContext } from "../src/render/assembly/dom.js";
 import { themeRegistry } from "../../themes/src/index.js";
 import { loadBalancerScene } from "./fixtures/scene.js";
 import { fixtureTheme } from "./fixtures/theme.js";
@@ -449,5 +453,31 @@ describe("shared def guards", () => {
     expect(() => run(model({ objects: [placeholder(undefined, "")] }))).toThrow(
       new Error("shared def without id"),
     );
+  });
+});
+
+describe("shared def ids", () => {
+  test("withIdSuffix leaves a placeholder and its subtree alone", () => {
+    const tree = h(
+      "g",
+      { id: "outer" },
+      h(SHARED_DEF_TAG, { id: ID }, h("path", { id: "inner", d: "M0 0" })),
+      use(1),
+      h("path", { id: "plain", d: "M1 1" }),
+    );
+    let counted = 0;
+    const ctx = { count: (n: number) => (counted += n) } as unknown as DomContext;
+    const out = serialize(withIdSuffix(tree as never, "__c1", ctx));
+    expect(out).toContain(`<g id="outer__c1">`);
+    expect(out).toContain(`id="plain__c1"`);
+    expect(out).toContain(`<${SHARED_DEF_TAG} id="${ID}"><path id="inner" d="M0 0"/>`);
+    expect(out).toContain(`<use href="#${ID}"`);
+  });
+
+  test("the same id with a different drawing throws", () => {
+    const done = new Map<string, string>();
+    expect(claimShared(done, ID, "<g>a</g>")).toBe(true);
+    expect(claimShared(done, ID, "<g>a</g>")).toBe(false);
+    expect(() => claimShared(done, ID, "<g>b</g>")).toThrow(new Error(`shared def ${ID} differs`));
   });
 });

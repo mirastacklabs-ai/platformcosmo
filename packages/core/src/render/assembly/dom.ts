@@ -27,7 +27,7 @@ import type {
   SvgElement,
   SvgNode,
 } from "../../contracts/index.js";
-import { unsafeSvgBody } from "../../emit/index.js";
+import { SHARED_DEF_TAG, unsafeSvgBody } from "../../emit/index.js";
 import type { SpecColor } from "../../schema/types.gen.js";
 import { h } from "../../emit/xml.js";
 import {
@@ -469,6 +469,8 @@ export function withIdSuffix(node: SvgElement, suffix: string, ctx: DomContext):
   let n = 0;
   const copy = (e: SvgElement): SvgElement => {
     n++;
+    // A shared-def placeholder keeps its id: the `<use href>` that places it stays unchanged.
+    if (e.tag === SHARED_DEF_TAG) return e;
     const id = e.attrs?.["id"];
     return {
       tag: e.tag,
