@@ -342,6 +342,39 @@ describe("model-side sharing", () => {
     expect(parts).toEqual(["kid"]);
   });
 
+  // Decimal offsets (0.2): `x + <use x>` rounds differently from the absolute value in f32, so a few anti-aliased edge pixels may differ.
+  test("PNG drift is bounded on decimal coordinates", async () => {
+    const shift = (m: ScenePart): ScenePart => ({
+      ...m,
+      children: m.children!.map((c) => ({
+        ...c,
+        box: {
+          ...c.box,
+          origin: { ...c.box.origin, x: c.box.origin.x + 0.2, y: c.box.origin.y + 0.2 },
+        },
+      })),
+    });
+    const png = async (inline: boolean) => {
+      const parts = eight().map(shift);
+      return decodePng(
+        await rasterize(render(sceneOf(parts), inline, "raster"), { scale: 2, fonts: [] }),
+      );
+    };
+    const a = await png(false);
+    const b = await png(true);
+    expect([a.width, a.height]).toEqual([b.width, b.height]);
+    let max = 0;
+    let px = 0;
+    for (let i = 0; i < a.data.length; i += 4) {
+      let d = 0;
+      for (let c = 0; c < 4; c++) d = Math.max(d, Math.abs(a.data[i + c]! - b.data[i + c]!));
+      if (d > 0) px++;
+      max = Math.max(max, d);
+    }
+    expect(max).toBeLessThanOrEqual(16);
+    expect(px).toBeLessThanOrEqual((a.data.length / 4) * 0.001);
+  });
+
   // Boxes sit on binary fractions (0.25, 0.5): decimal coordinates like 0.2 differ by one f32
   // ulp between `x + <use x>` and the absolute value, which flips a few anti-aliased edge pixels.
   test("PNG is identical with and without shared defs", async () => {
