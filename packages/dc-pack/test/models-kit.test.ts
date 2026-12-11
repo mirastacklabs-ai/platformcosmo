@@ -20,7 +20,7 @@ const kitFor = (turned = false, box = ctxBox(2, 2, 0.75)) => {
 describe("dcPack.hardware", () => {
   it("is wired and lists the node types", () => {
     expect(hw).toBe(hardwareModels);
-    expect(hw.nodeTypes).toEqual(["server", "gpu", "inference-server", "switch", "storage"]);
+    expect(hw.nodeTypes).toEqual(["gpu", "inference-server"]);
     expect(hw.dcTypes).toHaveLength(22);
   });
 

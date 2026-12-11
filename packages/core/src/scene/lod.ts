@@ -6,6 +6,7 @@ import type {
   Rect,
   SceneGraph,
   SceneHardware,
+  SceneStep,
 } from "../contracts/index.js";
 import { projectBoxBounds } from "../geometry/projection.js";
 import type { PlatformCosmoSpec } from "../schema/types.gen.js";
@@ -52,12 +53,15 @@ const contains = (outer: Box3, inner: Box3): boolean =>
 /**
  * Largest focus zoom among the timeline steps whose `focus` box contains `box` (only the step with
  * `index === step` when given); 1 when none does, or when there are no targets or steps.
+ * `applied` gives the zoom a step really shows (the renderer's camera, with margins); without it
+ * the zoom is the bare projected scene over the bare projected target.
  */
 export function objectZoom(
   box: Box3,
   scene: Pick<SceneGraph, "bounds" | "focusTargets" | "timeline">,
   projection: Projection,
   step?: number,
+  applied?: (step: SceneStep) => number | undefined,
 ): number {
   const frame = projectBoxBounds(projection, scene.bounds);
   let best = 1;
@@ -66,7 +70,11 @@ export function objectZoom(
     if (s.focus === undefined || !Object.hasOwn(scene.focusTargets, s.focus)) continue;
     const target = scene.focusTargets[s.focus] as Box3;
     if (!contains(target, box)) continue;
-    best = Math.max(best, focusZoom(frame, projectBoxBounds(projection, target)));
+    const z =
+      applied === undefined
+        ? focusZoom(frame, projectBoxBounds(projection, target))
+        : (applied(s) ?? 1);
+    best = Math.max(best, z);
   }
   return best;
 }

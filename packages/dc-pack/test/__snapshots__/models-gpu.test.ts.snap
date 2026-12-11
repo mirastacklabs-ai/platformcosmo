@@ -33,7 +33,7 @@ exports[`gpu node at near > summary 1`] = `
     "bay": 8,
     "grille-round": 6,
     "handle": 2,
-    "inset": 8,
+    "inset": 2,
     "led": 1,
     "plate": 2,
     "screw": 4,

@@ -76,8 +76,14 @@ function build(req: HardwareRequest): readonly ScenePart[] | undefined {
   return k.done();
 }
 
+/** Node types whose model has a `near` level; the others stay icon cubes until theirs lands. */
+const nodeTypes: readonly string[] = defs
+  .filter((d) => d.lods.includes("near"))
+  .flatMap((d) => d.nodeTypes ?? [])
+  .filter((t) => t in NODE_DC);
+
 export const hardwareModels: HardwareModels = {
-  nodeTypes: Object.keys(NODE_DC),
+  nodeTypes,
   dcTypes,
   envelope,
   build,

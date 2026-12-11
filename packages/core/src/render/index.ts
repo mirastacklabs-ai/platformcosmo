@@ -199,7 +199,13 @@ export function withVariant(model: RenderModel, variant: string): RenderModel {
   if (!VARIANT_RE.test(variant)) throw new Error(`invalid id variant: ${variant}`);
   const inputs = inputsOf(model);
   if (!inputs) throw new Error("withVariant: model was not built by buildModel");
-  return buildModel({ ...inputs, prefix: `${model.ids.prefix}${variant}` });
+  // a per-step variant (`-sNN`) shows only that step's camera, so hardware levels follow its zoom
+  const step = /^-s(\d+)$/.exec(variant);
+  return buildModel({
+    ...inputs,
+    prefix: `${model.ids.prefix}${variant}`,
+    ...(step ? { lodStep: Number(step[1]) } : {}),
+  });
 }
 
 export function createRender(deps: RenderDeps): RenderFn {

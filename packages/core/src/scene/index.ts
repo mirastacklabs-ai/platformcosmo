@@ -54,6 +54,7 @@ import {
 } from "./assembly/tree.js";
 import { NODE_TYPES, PRIMITIVE_HEIGHT } from "./categories.js";
 import { NODE_HEIGHT, footprintOf } from "./sizes.js";
+import { autoLod } from "./lod.js";
 
 /**
  * The figures the step plan knows: the main scene's, plus one copy of a figure per figure
@@ -241,11 +242,26 @@ export const buildScene: BuildSceneFn = (spec: PlatformCosmoSpec, context) => {
     const info = NODE_TYPES[n.type];
     const rect = layout.nodes.get(n.id);
     const f = footprintOf(n);
-    const h = r2(NODE_HEIGHT[n.size ?? "md"] * PRIMITIVE_HEIGHT[info.primitive]);
-    const box: Box3 = {
-      origin: { x: r2(ox + (rect?.x ?? 0)), y: r2(oy + (rect?.y ?? 0)), z: 0 },
-      size: { x: f, y: f, z: h },
+    // A node without an explicit icon, of a type the hardware models cover, draws that model.
+    const hwModels = n.icon === undefined ? context.dc?.hardware : undefined;
+    const env = hwModels?.nodeTypes.includes(n.type) ? hwModels.envelope(n.type) : undefined;
+    const at = { x: r2(ox + (rect?.x ?? 0)), y: r2(oy + (rect?.y ?? 0)), z: 0 };
+    const lod = autoLod(f, 1, "arch");
+    const state = n.state ?? "healthy";
+    let box: Box3 = {
+      origin: at,
+      size: { x: f, y: f, z: r2(NODE_HEIGHT[n.size ?? "md"] * PRIMITIVE_HEIGHT[info.primitive]) },
     };
+    let parts: SceneObject["parts"];
+    if (env !== undefined && hwModels !== undefined) {
+      const hwBox: Box3 = {
+        origin: at,
+        size: { x: f, y: f, z: r2(Math.max(0.75, (f * env.heightMm) / env.widthMm)) },
+      };
+      parts = hwModels.build({ type: n.type, box: hwBox, turned: false, lod, state });
+      if (parts !== undefined) box = hwBox;
+    }
+    const h = box.size.z;
     boxes.set(n.id, box);
     const iconRef = n.icon ?? context.icons?.defaultFor(n.type);
     const resolved = iconRef === undefined ? undefined : context.icons?.resolve(iconRef);
@@ -272,7 +288,10 @@ export const buildScene: BuildSceneFn = (spec: PlatformCosmoSpec, context) => {
           }
         : {}),
       ...(n.group === undefined ? {} : { group: n.group }),
-      state: n.state ?? "healthy",
+      ...(parts === undefined
+        ? {}
+        : { parts, hardware: { type: n.type, lod, turned: false, level: "auto" as const } }),
+      state,
     });
   });
   const dcObjects = frag?.objects ?? [];

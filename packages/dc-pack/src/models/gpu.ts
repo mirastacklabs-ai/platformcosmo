@@ -172,7 +172,6 @@ function near(k: ModelKit): void {
       bevelMm: 1.5,
     });
     const c = FAN_W - 6;
-    k.feature(id, "front", inset([3, 3, c, d.fanH - 6], "deep"));
     k.feature(id, "front", {
       kind: "grille-round",
       rings: 4,
