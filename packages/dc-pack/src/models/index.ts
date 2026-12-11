@@ -9,7 +9,8 @@ import type {
 import { DEVICE_WIDTH_MM, deviceDefs, deviceDepthMm } from "../components/devices.js";
 import { equipmentDefs } from "../components/equipment.js";
 import { U_MM } from "../units.js";
-import { farModel } from "./far.js";
+import { farBands, farModel } from "./far.js";
+import { gpuNode } from "./gpu.js";
 import { ModelKit, type ModelDef } from "./kit.js";
 
 export { ModelKit, farModel };
@@ -36,11 +37,12 @@ function effectiveLod(have: readonly DetailLod[], want: DetailLod): DetailLod | 
 }
 
 const defs: readonly ModelDef[] = [
+  gpuNode,
   {
     dcTypes,
     nodeTypes: Object.keys(NODE_DC),
     lods: ["far"],
-    build: (k) => farModel(k, { bands: k.u >= 2 || k.heightMm > 100 ? 2 : 1 }),
+    build: (k) => farModel(k, { bands: farBands(k) }),
   },
 ];
 

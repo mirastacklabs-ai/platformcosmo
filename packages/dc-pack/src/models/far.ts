@@ -1,6 +1,9 @@
 /** The far model: a bevelled chassis with horizontal seams on the front and one status LED. */
 import type { ModelKit } from "./kit.js";
 
+/** Seams across the front of a far model: two on a tall device, one on a flat one. */
+export const farBands = (k: ModelKit): 1 | 2 => (k.u >= 2 || k.heightMm > 100 ? 2 : 1);
+
 /**
  * One chassis part (`chassis` material, 2 mm bevel; `subject` with `group` when `subjectGroup`
  * is given), `bands` seams across the front and one status LED on a slot recess in the top

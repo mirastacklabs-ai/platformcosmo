@@ -1,0 +1,126 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`gpu node at near > summary > dc4u turned 1`] = `
+{
+  "children": 8,
+  "features": {
+    "handle": 2,
+    "inset": 10,
+    "led": 1,
+    "plate": 2,
+    "port": 7,
+    "screw": 2,
+    "seam": 2,
+    "slots": 6,
+  },
+  "finCounts": [],
+  "finsPerSharedPart": [],
+  "groups": 8,
+  "shared": {
+    "gpu-node.near.bay": 8,
+  },
+  "subjectGroups": [
+    "fan-wall",
+  ],
+  "topLevel": 20,
+}
+`;
+
+exports[`gpu node at near > summary 1`] = `
+{
+  "children": 8,
+  "features": {
+    "bay": 8,
+    "grille-round": 6,
+    "handle": 2,
+    "inset": 8,
+    "led": 1,
+    "plate": 2,
+    "screw": 4,
+    "seam": 2,
+    "slots": 5,
+  },
+  "finCounts": [],
+  "finsPerSharedPart": [],
+  "groups": 8,
+  "shared": {
+    "gpu-node.near.bay": 8,
+  },
+  "subjectGroups": [
+    "fan-wall",
+  ],
+  "topLevel": 20,
+}
+`;
+
+exports[`gpu node at open > summary > dc4u turned 1`] = `
+{
+  "children": 438,
+  "features": {
+    "grille-round": 6,
+    "inset": 1,
+    "plate": 1,
+    "seam": 1,
+    "slots": 1,
+  },
+  "finCounts": [
+    8,
+    18,
+  ],
+  "finsPerSharedPart": [
+    1,
+  ],
+  "groups": 46,
+  "shared": {
+    "gpu-node.open.bay": 8,
+    "gpu-node.open.dimm": 16,
+    "gpu-node.open.fan": 6,
+    "gpu-node.open.gpu-module": 8,
+    "gpu-node.open.psu": 2,
+    "gpu-node.open.riser": 2,
+    "gpu-node.open.switch-chip": 4,
+  },
+  "subjectGroups": [
+    "gpu-modules",
+  ],
+  "topLevel": 51,
+}
+`;
+
+exports[`gpu node at open > summary 1`] = `
+{
+  "children": 438,
+  "features": {
+    "bay": 8,
+    "grille-round": 6,
+    "handle": 2,
+    "inset": 1,
+    "led": 1,
+    "plate": 2,
+    "screw": 4,
+    "seam": 1,
+    "slots": 3,
+  },
+  "finCounts": [
+    8,
+    18,
+  ],
+  "finsPerSharedPart": [
+    1,
+  ],
+  "groups": 46,
+  "shared": {
+    "gpu-node.open.bay": 8,
+    "gpu-node.open.dimm": 16,
+    "gpu-node.open.fan": 6,
+    "gpu-node.open.gpu-module": 8,
+    "gpu-node.open.psu": 2,
+    "gpu-node.open.riser": 2,
+    "gpu-node.open.switch-chip": 4,
+  },
+  "subjectGroups": [
+    "gpu-modules",
+  ],
+  "topLevel": 52,
+}
+`;

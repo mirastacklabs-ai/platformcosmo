@@ -238,8 +238,17 @@ export class ModelKit {
   /**
    * A group whose children are the primitives of the `hw:` shape `hwId` built at `size` mm
    * (see `primitiveToKitPart` for what is mapped and dropped). Child ids are `<id>.<primitive>`.
+   * `extra` adds more children to the group (same local frame, inside its envelope), for what a
+   * `ScenePart` cannot draw from the shape itself, such as a rotor on a fan.
    */
-  shape(id: string, hwId: string, at: Vec, size: Vec, o: KitPart): this {
+  shape(
+    id: string,
+    hwId: string,
+    at: Vec,
+    size: Vec,
+    o: KitPart,
+    extra?: (k: ModelKit) => void,
+  ): this {
     assertNoDecor("shape", id, o);
     const def = hwShapes.find((s) => s.id === hwId);
     if (def === undefined) throw new Error(`kit: unknown hw shape ${hwId}`);
@@ -258,13 +267,17 @@ export class ModelKit {
         const cat: Vec = [at[0] + c.at[0], at[1] + c.at[1], at[2] + c.at[2]];
         k.part(cid, cat, c.size, c.part);
         for (const f of c.features) {
-          // The shape's front is the device's visible face: the rear when turned (turned frame).
+          // The shape's front is the device's visible face: the rear when turned (turned
+          // frame); its right side is the left when turned, u mirrored along the depth.
+          const [u, v, w, h] = f.feature.rectMm;
           if (f.side === "front" && this.turned) {
-            const [u, v, w, h] = f.feature.rectMm;
             k.feature(cid, "rear", { ...f.feature, rectMm: [c.size[0] - u - w, v, w, h] });
+          } else if (f.side === "right" && this.turned) {
+            k.feature(cid, "left", { ...f.feature, rectMm: [c.size[1] - u - w, v, w, h] });
           } else k.feature(cid, f.side, f.feature);
         }
       }
+      extra?.(k);
     });
   }
 

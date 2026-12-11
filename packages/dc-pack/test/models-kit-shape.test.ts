@@ -24,7 +24,22 @@ vi.mock("@platformcosmo/parts-base", () => {
         solid: true,
       }),
     }) as unknown as PartShapeDef;
-  return { hwShapes: [mk("fake", 20), mk("big", 30)] };
+  const sided = mk("sided", 20);
+  const base = sided.build;
+  (sided as { build: PartShapeDef["build"] }).build = (...a) => {
+    const g = base(...a);
+    const p = g.primitives[0]!;
+    return {
+      ...g,
+      primitives: [
+        {
+          ...p,
+          features: [{ kind: "led", face: "right", role: "led", rect: { u: 1, v: 2, w: 2, h: 2 } }],
+        },
+      ],
+    } as typeof g;
+  };
+  return { hwShapes: [mk("fake", 20), mk("big", 30), sided] };
 });
 
 const { ModelKit } = await import("../src/models/kit.js");
@@ -51,5 +66,17 @@ describe("shape()", () => {
       expect(fs).toHaveLength(1);
       expect(fs[0]).toMatchObject({ kind: "led", face: "left", role: "led" });
     }
+  });
+
+  it("a right-face feature moves to the visible left side when turned, u mirrored", () => {
+    const at = (turned: boolean) =>
+      kitFor(turned).shape("ram", "sided", [100, 100, 10], [20, 12, 10], {}).done()[0]!
+        .children![0]!.features![0]!;
+    const sy = 2 / 820;
+    expect(at(false)).toMatchObject({ face: "right", kind: "led" });
+    expect(at(false).rect.u).toBeCloseTo(1 * sy, 9);
+    // size y is 10 (the primitive): u' = 10 - 1 - 2 = 7
+    expect(at(true)).toMatchObject({ face: "right", kind: "led" });
+    expect(at(true).rect.u).toBeCloseTo(7 * sy, 9);
   });
 });

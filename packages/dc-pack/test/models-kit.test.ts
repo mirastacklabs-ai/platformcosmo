@@ -73,9 +73,9 @@ describe("dcPack.hardware", () => {
   });
 
   it("an unavailable level falls back to the next lower one", () => {
-    const far = hw.build(request("gpu-node", ctxBox(1, 1, 0.5), { lod: "far" }));
-    expect(hw.build(request("gpu-node", ctxBox(1, 1, 0.5), { lod: "near" }))).toEqual(far);
-    expect(hw.build(request("gpu-node", ctxBox(1, 1, 0.5), { lod: "open" }))).toEqual(far);
+    const far = hw.build(request("switch-tor", ctxBox(1, 1, 0.5), { lod: "far" }));
+    expect(hw.build(request("switch-tor", ctxBox(1, 1, 0.5), { lod: "near" }))).toEqual(far);
+    expect(hw.build(request("switch-tor", ctxBox(1, 1, 0.5), { lod: "open" }))).toEqual(far);
   });
 });
 
