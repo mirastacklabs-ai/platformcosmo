@@ -25,3 +25,5 @@ export { mayDrawHardware } from "./render/hardware.js";
 // Craft lint for hardware models (hardware detail, task 9).
 export { BARE_FACE_MAX_TILES2, craftLint } from "./geometry/craft.js";
 export type { CraftIssue } from "./geometry/craft.js";
+// Level of detail in tile units (hardware detail, task 14), for the DC pack.
+export { autoLod, dcViewKind } from "./scene/lod.js";
