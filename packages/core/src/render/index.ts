@@ -29,6 +29,7 @@ import { buildScene } from "../scene/index.js";
 import { validate } from "../schema/index.js";
 import { checkSpecImages } from "./boards/index.js";
 import { mayDrawHardware } from "./hardware.js";
+import { ELEMENT_BUDGET } from "./budget.js";
 import { buildModel, buildModelWithDiagnostics, inputsOf } from "./model.js";
 import { darkPairOf } from "./theme-pair.js";
 
@@ -50,7 +51,6 @@ export interface RenderDeps {
 }
 
 const VARIANT_RE = /^-[a-z0-9]{1,7}$/;
-const ELEMENT_BUDGET = 5000;
 const DC_KEYS = ["racks", "equipment", "rows", "aisles", "cables", "facility"] as const;
 
 function err(code: string, path: string, message: string, suggestion?: string): Diagnostic {

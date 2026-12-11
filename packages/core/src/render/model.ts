@@ -32,7 +32,8 @@ import { buildBoards } from "./boards/index.js";
 import { hardwareDecor, hardwareFaceClass, hardwareFins } from "./hardware.js";
 import { SHARED_DEF_TAG, createIds, iconDef } from "../emit/index.js";
 import { zoomFor } from "../anim/timeline.js";
-import { dcViewKind, objectZoom, resolveLod } from "../scene/lod.js";
+import { dcViewKind, inFocus, objectZoom, resolveLod } from "../scene/lod.js";
+import { ELEMENT_BUDGET, EMIT_OVERHEAD, countLayerElements, stepDownOrder } from "./budget.js";
 import { h, serialize } from "../emit/xml.js";
 import {
   boundsOfPoints,
@@ -343,8 +344,68 @@ function withResolvedLods(
  */
 export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
   const hwObjects = inputs.scene.objects.filter((o) => o.hardware !== undefined);
+  const first = settle(inputs, hwObjects);
+  if (hwObjects.length === 0 || inputs.hardware === undefined) return first.built;
+  return guardBudget(inputs, hwObjects, first);
+}
+
+const overBudget = (m: RenderModel): boolean =>
+  countLayerElements(m.layers) + EMIT_OVERHEAD > ELEMENT_BUDGET;
+const LOWER: Readonly<Record<DetailLod, DetailLod>> = { open: "near", near: "far", far: "far" };
+
+/**
+ * Keeps a model within `ELEMENT_BUDGET`. While the layers (plus the emitter's overhead) are over,
+ * the first object of `stepDownOrder` still above `far` drops one level, by a `lodOverrides`
+ * entry (overrides beat the ratchet, so the step sticks) and the model is built again. A caller's
+ * override is only ever lowered, and only from the level the object resolved to. Depends on the
+ * spec and scale only, so every build (main or `-sNN` variant) reaches the same result.
+ */
+function guardBudget(
+  inputs: ModelInputs,
+  hwObjects: readonly SceneObject[],
+  first: Settled,
+): BuiltModel {
+  if (!overBudget(first.built.model)) return first.built;
+  const overrides = new Map(inputs.lodOverrides);
+  const original = first.lods;
+  const touched: string[] = []; // ids in the order the guard first lowered them
+  let cur = first;
+  while (overBudget(cur.built.model)) {
+    const id = stepDownOrder(
+      hwObjects.map((o) => ({
+        id: o.id,
+        frontTiles: o.box.size.x,
+        focus: inFocus(o.box, inputs.scene, inputs.lodStep),
+        lod: cur.lods.get(o.id) ?? "far",
+      })),
+    )[0];
+    if (id === undefined) break;
+    overrides.set(id, LOWER[cur.lods.get(id) as DetailLod]);
+    if (!touched.includes(id)) touched.push(id);
+    cur = settle({ ...inputs, lodOverrides: overrides }, hwObjects);
+  }
+  const steps = touched.map((id) => {
+    const was = original.get(id) as DetailLod;
+    return { id, was, now: cur.lods.get(id) as DetailLod };
+  });
+  const warning: Diagnostic = {
+    severity: "warning",
+    code: "budget/detail",
+    path: "",
+    message: `Detail reduced to stay under ${ELEMENT_BUDGET} elements: ${steps
+      .map((r) => `${r.id} ${r.was}\u2192${r.now}`)
+      .join(", ")}.`,
+    params: { reduced: steps.map((r) => `${r.id}:${r.was}>${r.now}`).join(",") },
+  };
+  return { model: cur.built.model, diagnostics: [...cur.built.diagnostics, warning] };
+}
+
+type Settled = { built: BuiltModel; lods: Lods };
+
+/** One full build with the hardware levels settled (see `buildModelWithDiagnostics`). */
+function settle(inputs: ModelInputs, hwObjects: readonly SceneObject[]): Settled {
   let built = buildPass(inputs, new Map(), new Map());
-  if (hwObjects.length === 0 || inputs.hardware === undefined) return built.built;
+  if (hwObjects.length === 0 || inputs.hardware === undefined) return built;
   const cap = 2 * hwObjects.length + 2;
   for (let pass = 0; pass < cap; pass++) {
     const zooms = new Map(
@@ -353,7 +414,7 @@ export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
     const next = buildPass(inputs, zooms, built.lods);
     const settled = [...next.lods].every(([id, l]) => built.lods.get(id) === l);
     built = next;
-    if (settled) return built.built;
+    if (settled) return built;
   }
   throw new Error("internal: hardware level of detail did not settle");
 }

@@ -129,13 +129,14 @@ describe("shared defs across a DC floor", () => {
       { id: "srv", at: 20, type: "server-2u" },
     ],
   });
-  const names = ["g1", "g2", "g3", "g4"];
+  // two racks: more open GPU nodes would pass the element budget, and the guard would step them down
+  const names = ["g1", "g2"];
   const floor = {
     meta: { version: "1", title: "T" },
     racks: names.map(rack),
     rows: [
-      { id: "row-a", members: ["g1", "g2"] },
-      { id: "row-b", members: ["g3", "g4"] },
+      { id: "row-a", members: ["g1"] },
+      { id: "row-b", members: ["g2"] },
     ],
     aisles: [{ id: "cold", kind: "cold", rows: ["row-a", "row-b"] }],
     // g2 is taken apart: the other racks stay static objects around it, in the same depth order
@@ -164,9 +165,9 @@ describe("shared defs across a DC floor", () => {
 
   test("every shared id is hoisted exactly once and no <use> dangles", () => {
     const m = model();
-    // every gpu node away from the exploded rack is a static open model; g2's is its leaves
-    const draws = ["g1", "g3", "g4"].map((n) => objectOf(m, `${n}/gpu`).hardware!.lod);
-    expect(draws).toEqual(["open", "open", "open"]);
+    // the gpu node away from the exploded rack is a static open model; g2's is its leaves
+    const draws = ["g1"].map((n) => objectOf(m, `${n}/gpu`).hardware!.lod);
+    expect(draws).toEqual(["open"]);
     const variants = [
       animated(m),
       ...["-st", "-s01", "-s02", "-s03"].map((v) => emitVariant(m, v)),

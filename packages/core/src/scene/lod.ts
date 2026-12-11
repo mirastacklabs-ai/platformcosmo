@@ -50,6 +50,21 @@ const contains = (outer: Box3, inner: Box3): boolean =>
       inner.origin[a] + inner.size[a] <= outer.origin[a] + outer.size[a] + CONTAIN_EPS,
   );
 
+/** True when a focus target of a timeline step (only `step` when given) contains `box`. */
+export function inFocus(
+  box: Box3,
+  scene: Pick<SceneGraph, "focusTargets" | "timeline">,
+  step?: number,
+): boolean {
+  return scene.timeline.some(
+    (s) =>
+      (step === undefined || s.index === step) &&
+      s.focus !== undefined &&
+      Object.hasOwn(scene.focusTargets, s.focus) &&
+      contains(scene.focusTargets[s.focus] as Box3, box),
+  );
+}
+
 /**
  * Largest focus zoom among the timeline steps whose `focus` box contains `box` (only the step with
  * `index === step` when given); 1 when none does, or when there are no targets or steps.
