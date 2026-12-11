@@ -38,7 +38,7 @@ import type {
   SpecStoryboard,
 } from "../schema/types.gen.js";
 import type { Diagnostic } from "./diagnostics.js";
-import type { FaceFeature, HardwareMaterial } from "./hardware.js";
+import type { FaceFeature, FinSpec, HardwareMaterial } from "./hardware.js";
 import type { Box3, FaceName, Projection, Rect, Vec2, Vec3 } from "./geometry.js";
 import type { SanitizedSvg } from "./icons.js";
 import type { PartTone } from "./scene.js";
@@ -130,6 +130,11 @@ export interface PartPrimitive {
   readonly bevel?: number;
   /** Face details drawn in order on top. Only on a `box`, `plate` or `card` with `material`; ignored elsewhere. */
   readonly features?: readonly FaceFeature[];
+  /**
+   * Heat-sink fins, drawn as one unit with the box. Only on a `box` with `material`; ignored
+   * elsewhere (output byte-identical to the primitive without `fins`).
+   */
+  readonly fins?: FinSpec;
 }
 
 /** Where an image goes on a leaf (spec `image`). */

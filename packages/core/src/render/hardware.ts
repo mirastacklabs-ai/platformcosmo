@@ -8,6 +8,7 @@ import type {
 import { h } from "../emit/xml.js";
 import type { FourTone } from "../geometry/index.js";
 import { bevelPath, featurePaths } from "../geometry/index.js";
+import type { FinPaths } from "../geometry/index.js";
 
 /**
  * Class of a hardware face: the material's tone. Scene-part hardware faces carry no face `id`
@@ -15,6 +16,36 @@ import { bevelPath, featurePaths } from "../geometry/index.js";
  */
 export function hardwareFaceClass(P: string, material: HardwareMaterial, tone: FourTone): string {
   return `${P}-hface ${P}-h-${material}-${tone}`;
+}
+
+/**
+ * The fin paths of a finned hardware box, after its base faces: the occluded faces (no stroke,
+ * the far face along the spread axis), then the ends, then the tops. Axis x hides `shade` faces
+ * and shows `lit` ends; axis y the reverse.
+ */
+export function hardwareFins(
+  P: string,
+  material: HardwareMaterial,
+  axis: "x" | "y",
+  paths: FinPaths,
+): SvgNode[] {
+  const [hidden, end] = axis === "x" ? (["shade", "lit"] as const) : (["lit", "shade"] as const);
+  const out: SvgNode[] = [];
+  if (paths.occluded !== "") {
+    out.push(
+      h("path", {
+        class: `${hardwareFaceClass(P, material, hidden)} ${P}-hface-nostroke`,
+        d: paths.occluded,
+      }),
+    );
+  }
+  if (paths.ends !== "") {
+    out.push(h("path", { class: hardwareFaceClass(P, material, end), d: paths.ends }));
+  }
+  if (paths.tops !== "") {
+    out.push(h("path", { class: hardwareFaceClass(P, material, "top"), d: paths.tops }));
+  }
+  return out;
 }
 
 /**

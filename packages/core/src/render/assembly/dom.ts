@@ -37,16 +37,18 @@ import {
   decalPlacement,
   faceToneOf,
   facingTone,
+  finPaths,
   faceToPath,
   fmt,
   partGeometryFaces,
   partPrimitiveSilhouette,
   pointsToPath,
 } from "../../geometry/index.js";
+import type { PartFace } from "../../geometry/index.js";
 import { copySuffix } from "../../emit/ids.js";
 import { WINDOW_CLIP_PAD } from "../../depth/epochs.js";
 import { imageDef } from "../boards/images.js";
-import { hardwareDecor, hardwareFaceClass } from "../hardware.js";
+import { hardwareDecor, hardwareFaceClass, hardwareFins } from "../hardware.js";
 import type { WorldLeaf } from "./world.js";
 
 export interface DomContext {
@@ -155,7 +157,12 @@ function facesOf(
     const fill = prim.tone === "led" || hw !== undefined ? undefined : fillOf(prim.color);
     if (prim.kind !== "stud") flushStuds();
     const kids: SvgNode[] = [];
-    for (const f of g.faces) {
+    const finned =
+      hw !== undefined && prim.kind === "box" && prim.fins !== undefined
+        ? finPaths(prim.box, prim.fins, ctx.projection)
+        : undefined;
+    const faces: readonly PartFace[] = finned?.base ?? g.faces;
+    for (const f of faces) {
       const d = faceToPath(f);
       const cls =
         hw !== undefined
@@ -191,6 +198,9 @@ function facesOf(
       if (fill !== undefined && shade > 0) {
         kids.push(h("path", { d, fill: "#000000", "fill-opacity": shade, stroke: "none" }));
       }
+    }
+    if (hw !== undefined && finned !== undefined && prim.fins !== undefined) {
+      kids.push(...hardwareFins(P, hw, prim.fins.axis, finned));
     }
     if (hw !== undefined && prim.kind !== "wedge") {
       kids.push(

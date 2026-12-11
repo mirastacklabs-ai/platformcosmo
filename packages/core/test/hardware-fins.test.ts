@@ -1,0 +1,181 @@
+import { describe, expect, test } from "vitest";
+import type {
+  Box3,
+  FinSpec,
+  PartGeometry,
+  PartPrimitive,
+  SceneAssemblyNode,
+  SceneObject,
+  ScenePart,
+} from "../src/contracts/index.js";
+import { depthOrder } from "../src/depth/index.js";
+import { ruleFor } from "../src/emit/styles.js";
+import { createIds } from "../src/emit/index.js";
+import { serialize } from "../src/emit/xml.js";
+import { createProjection, finPaths, partGeometry } from "../src/geometry/index.js";
+import { partGroup, type DomContext } from "../src/render/assembly/dom.js";
+import type { WorldLeaf } from "../src/render/assembly/world.js";
+import { emit } from "../src/emit/index.js";
+import { buildModel } from "../src/render/index.js";
+import { loadBalancerScene } from "./fixtures/scene.js";
+import { themeRegistry } from "../../themes/src/index.js";
+import type { AnimationLayer, SceneGraph, ThemeTokens } from "../src/contracts/index.js";
+
+const projection = createProjection({});
+const box: Box3 = { origin: { x: 0, y: 0, z: 0 }, size: { x: 4, y: 2, z: 1 } };
+const fins: FinSpec = { axis: "x", count: 20, base: 0.2, thickness: 0.5 };
+const count = (s: string, c: string): number => s.split(c).length - 1;
+
+describe("finPaths", () => {
+  test("count 20 yields 3 base faces and one compound path each for occluded, ends, tops", () => {
+    const p = finPaths(box, fins, projection);
+    expect(p.base).toHaveLength(3);
+    expect(count(p.occluded, "M")).toBe(20);
+    expect(count(p.ends, "M")).toBe(20);
+    expect(count(p.tops, "M")).toBe(20);
+  });
+
+  test("occluded starts at fin 0 and runs in ascending order", () => {
+    const p = finPaths(box, fins, projection);
+    // p = 0.2, t = 0.1: fin 0 spans x [0.05, 0.15], so its +x face is the plane x = 0.15
+    const corners = [0, 2].flatMap((y) =>
+      [0.2, 1].map((z) => projection.project({ x: 0.15, y, z })),
+    );
+    const m = /^M([-\d.]+) ([-\d.]+)/.exec(p.occluded);
+    expect(
+      corners.some(
+        (c) => Math.abs(c.x - Number(m?.[1])) < 0.01 && Math.abs(c.y - Number(m?.[2])) < 0.01,
+      ),
+    ).toBe(true);
+    const xs = [...p.occluded.matchAll(/M([-\d.]+) /g)].map((x) => Number(x[1]));
+    expect(xs).toEqual([...xs].sort((a, b) => a - b));
+  });
+
+  test("an invalid spec draws no fins, only the plain box", () => {
+    for (const bad of [
+      { ...fins, count: 0 },
+      { ...fins, count: 2.5 },
+      { ...fins, thickness: 1 },
+      { ...fins, thickness: 0 },
+      { ...fins, base: Number.NaN },
+    ]) {
+      const p = finPaths(box, bad, projection);
+      expect(p.base).toHaveLength(3);
+      expect([p.occluded, p.ends, p.tops]).toEqual(["", "", ""]);
+    }
+  });
+
+  test("base is clamped to the height", () => {
+    const p = finPaths(box, { ...fins, base: 9 }, projection);
+    expect(p.tops).toBe("");
+    expect(p.base).toHaveLength(3);
+  });
+});
+
+const part = (extra: Partial<ScenePart>): ScenePart => ({
+  id: "hs",
+  primitive: "cube",
+  box,
+  tone: "base",
+  material: "chassis",
+  ...extra,
+});
+const noAnim: AnimationLayer = { css: "", defs: [], layers: {}, duration: 0 };
+const sceneWith = (p: ScenePart): SceneGraph => {
+  const s = loadBalancerScene();
+  const o0 = s.objects[0] as SceneObject;
+  return { ...s, objects: [{ ...o0, parts: [p] }, ...s.objects.slice(1)] };
+};
+const render = (p: ScenePart): string =>
+  emit(
+    buildModel({
+      scene: sceneWith(p),
+      theme: themeRegistry.get("light") as ThemeTokens,
+      font: "system",
+      prefix: "pc-test",
+    }),
+    noAnim,
+    { font: "system" },
+  );
+
+describe("fins on scene parts", () => {
+  test("a fin block is one ScenePart, hence one depth item", () => {
+    const items = [
+      { id: "a", box },
+      { id: "b", box: { origin: { x: 6, y: 0, z: 0 }, size: box.size } },
+    ];
+    expect(depthOrder(items, projection)).toHaveLength(2);
+    const svg = render(part({ fins }));
+    expect(svg).toContain("pc-test-hface-nostroke");
+  });
+
+  test("axis y swaps lit and shade", () => {
+    const x = render(part({ fins }));
+    const y = render(part({ fins: { ...fins, axis: "y" } }));
+    expect(x).toMatch(/class="pc-test-hface pc-test-h-chassis-shade pc-test-hface-nostroke"/);
+    expect(y).toMatch(/class="pc-test-hface pc-test-h-chassis-lit pc-test-hface-nostroke"/);
+    expect(x).not.toMatch(/pc-test-h-chassis-lit pc-test-hface-nostroke/);
+  });
+
+  test("fins are ignored without material or on a non box-like part", () => {
+    const plain = (p: Partial<ScenePart>) => render(part({ ...p }));
+    expect(plain({ material: undefined, fins })).toBe(plain({ material: undefined }));
+    expect(plain({ primitive: "cylinder", fins })).toBe(plain({ primitive: "cylinder" }));
+  });
+
+  test("an invalid spec renders as a plain hardware box", () => {
+    expect(render(part({ fins: { ...fins, count: 0 } }))).toBe(render(part({})));
+  });
+});
+
+test("hface-nostroke removes the stroke", () => {
+  expect(ruleFor("hface-nostroke")).toBe("stroke:none");
+});
+
+describe("fins on assembly leaves", () => {
+  const dom = (): DomContext => ({
+    projection,
+    ids: createIds("pc"),
+    prefix: "pc",
+    images: undefined,
+    assets: new Map(),
+    defs: [],
+    diagnostics: [],
+    count: () => {},
+  });
+  const draw = (extra: Partial<PartPrimitive>): string => {
+    const prim: PartPrimitive = { id: "main", kind: "box", box, tone: "base", ...extra };
+    const base = partGeometry({ kind: "box", size: box.size, tone: "base" });
+    const geometry: PartGeometry = { ...base, primitives: [prim] };
+    const leaf: WorldLeaf = {
+      assembly: "a",
+      path: "a/p",
+      geometry,
+      depthBox: box,
+      node: {
+        path: "a/p",
+        id: "p",
+        kind: "leaf",
+        state: "healthy",
+      } as unknown as SceneAssemblyNode,
+    };
+    return serialize(partGroup(dom(), leaf, undefined));
+  };
+
+  test("a box with fins draws base faces then occluded, ends, tops", () => {
+    const svg = draw({ material: "chassis", fins });
+    expect(count(svg, "pc-hface-nostroke")).toBe(1);
+    const iOcc = svg.indexOf("pc-hface-nostroke");
+    expect(iOcc).toBeGreaterThan(svg.indexOf("pc-h-chassis-top"));
+    expect(iOcc).toBeLessThan(svg.lastIndexOf("pc-h-chassis-top"));
+    expect(count(svg, "pc-hface ")).toBe(6);
+    expect(count(svg, 'class="pc-hface pc-h-chassis-lit"')).toBe(2);
+  });
+
+  test("fins are ignored on a plate or without material", () => {
+    expect(draw({ material: "chassis", kind: "plate", fins })).toBe(
+      draw({ material: "chassis", kind: "plate" }),
+    );
+    expect(draw({ fins })).toBe(draw({}));
+  });
+});

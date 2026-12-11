@@ -45,3 +45,5 @@ export { LIGHT, facingTone, faceFrame, facePoint, faceToneOf } from "./faces.js"
 export type { FaceFrame, FourTone } from "./faces.js";
 export { featurePaths, bevelPath, ellipsePath } from "./features.js";
 export type { FeaturePath } from "./features.js";
+export { finPaths } from "./fins.js";
+export type { FinPaths } from "./fins.js";

@@ -77,3 +77,23 @@ export type HardwareMaterial = "chassis" | "subject";
  * @experimental
  */
 export type DetailLod = "far" | "near" | "open";
+
+/**
+ * Heat-sink fins on a hardware box: `count` thin slabs spread along `axis`, standing on a solid
+ * base, drawn as one depth item.
+ *
+ * `count` must be a positive integer and `thickness` strictly between 0 and 1; a spec that breaks
+ * either, or has a non-finite number, draws no fins and the part renders as a plain hardware box.
+ * `base` is clamped to the box height.
+ * @experimental
+ */
+export interface FinSpec {
+  /** The axis the fins are spread along; each fin spans the other horizontal axis in full. */
+  axis: "x" | "y";
+  /** Number of fins, a positive integer. */
+  count: number;
+  /** Height of the solid base under the fins, in tiles; clamped to `[0, box height]`. */
+  base: number;
+  /** Fin thickness as a share of the pitch (box length along `axis` / `count`); 0 < t < 1. */
+  thickness: number;
+}

@@ -19,7 +19,7 @@ import type { SpecFlowKind, SpecNodeType, SpecState } from "../schema/types.gen.
 import type { SceneAssemblies } from "./assembly.js";
 import type { Diagnostic } from "./diagnostics.js";
 import type { Box3, PrimitiveKind, Vec3 } from "./geometry.js";
-import type { FaceFeature, HardwareMaterial } from "./hardware.js";
+import type { FaceFeature, FinSpec, HardwareMaterial } from "./hardware.js";
 
 /** Theme palette bucket for a node (PLAN §8 semantic type families, plus DC). */
 export type NodeCategory =
@@ -72,6 +72,11 @@ export interface ScenePart {
   readonly bevel?: number;
   /** Face details, drawn in order on top of the part; only on a box-like part with `material`. */
   readonly features?: readonly FaceFeature[];
+  /**
+   * Heat-sink fins, drawn as one depth item with the part. Only on a box-like part with
+   * `material`; otherwise ignored and the output is byte-identical to the part without `fins`.
+   */
+  readonly fins?: FinSpec;
   /** Grouping key for craft-lint subject-count: parts sharing it count as one subject. */
   readonly group?: string;
 }

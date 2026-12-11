@@ -183,6 +183,7 @@ export function ruleFor(token: string): string | undefined {
   if ((m = /^p-([a-z]+)-(top|left|right)$/.exec(token)))
     return `fill:${v(`parts-${m[1]}-${m[2]}`)};stroke:${v(`parts-${m[1]}-stroke`)}`;
   if (token === "hface") return "stroke-width:0.5;stroke-linejoin:round";
+  if (token === "hface-nostroke") return "stroke:none";
   if ((m = /^h-(chassis|subject)-(top|lit|shade|deep)$/.exec(token))) {
     const [hwName, fb] = HW_FACE[m[1] as "chassis" | "subject"][m[2] as FourTone];
     return `fill:${hwVar(hwName, fb)};stroke:${hwVar("chassis-ink", "parts-metal-stroke")}`;

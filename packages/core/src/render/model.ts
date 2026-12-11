@@ -24,7 +24,7 @@ import type { PlatformCosmoSpec } from "../schema/types.gen.js";
 import { levelOf } from "../scene/assembly/levels.js";
 import { buildAssemblyRender, type StaticItem } from "./assembly/index.js";
 import { buildBoards } from "./boards/index.js";
-import { hardwareDecor, hardwareFaceClass } from "./hardware.js";
+import { hardwareDecor, hardwareFaceClass, hardwareFins } from "./hardware.js";
 import { createIds, iconDef } from "../emit/index.js";
 import { zoomFor } from "../anim/timeline.js";
 import { h } from "../emit/xml.js";
@@ -32,6 +32,7 @@ import {
   boundsOfPoints,
   createProjection,
   faceToneOf,
+  finPaths,
   faceToPath,
   fmt,
   primitiveFaces,
@@ -456,10 +457,14 @@ export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
     const faceNodes: SvgNode[] = [];
     if (o.parts && o.parts.length > 0) {
       for (const part of o.parts) {
+        const finned =
+          part.material && part.fins && BOX_LIKE.has(part.primitive)
+            ? finPaths(part.box, part.fins, projection)
+            : undefined;
         const kids: SvgNode[] =
           part.material && BOX_LIKE.has(part.primitive)
             ? [
-                ...primitiveFaces(part.primitive, part.box, projection).map((f) =>
+                ...(finned?.base ?? primitiveFaces(part.primitive, part.box, projection)).map((f) =>
                   h("path", {
                     class: hardwareFaceClass(
                       P,
@@ -469,6 +474,9 @@ export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
                     d: faceToPath(f),
                   }),
                 ),
+                ...(finned && part.fins
+                  ? hardwareFins(P, part.material, part.fins.axis, finned)
+                  : []),
                 ...hardwareDecor(
                   part.box,
                   part.bevel,
