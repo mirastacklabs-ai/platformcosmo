@@ -288,17 +288,20 @@ describe("model-side sharing", () => {
   });
 
   test("equal keys whose local drawing differs get separate defs and never throw", () => {
-    // A child at 0.1234 tiles is 3.9488 px: the second part sits 0.0007 tiles (0.02 px) off the
-    // first, so `round2(p - O)` rounds its corners differently though both share a key.
-    const skew = (m: ScenePart): ScenePart => ({
+    // A child at 0.1234 tiles is 3.9488 px: the second part's child sits 0.0007 tiles (0.02 px)
+    // further along, so its corners round differently though both parts share a key.
+    const skew = (m: ScenePart, extra = 0): ScenePart => ({
       ...m,
       children: m.children!.map((c, i) =>
         i === 0
           ? c
-          : { ...c, box: { ...c.box, origin: { ...c.box.origin, x: c.box.origin.x + 0.1234 } } },
+          : {
+              ...c,
+              box: { ...c.box, origin: { ...c.box.origin, x: c.box.origin.x + 0.1234 + extra } },
+            },
       ),
     });
-    const parts = [skew(module(0, unit(0, 0, 0))), skew(module(1, unit(3.0007, 0, 0)))];
+    const parts = [skew(module(0, unit(0, 0, 0))), skew(module(1, unit(3, 0, 0)), 0.0007)];
     const svg = render(sceneOf(parts));
     expect(defIds(svg)).toHaveLength(2);
     expect(useHrefs(svg)).toHaveLength(2);

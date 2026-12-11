@@ -32,6 +32,7 @@ import { buildBoards } from "./boards/index.js";
 import { hardwareDecor, hardwareFaceClass, hardwareFins } from "./hardware.js";
 import { SHARED_DEF_TAG, createIds, iconDef } from "../emit/index.js";
 import { zoomFor } from "../anim/timeline.js";
+import { dcViewKind, objectZoom, resolveLod } from "../scene/lod.js";
 import { h, serialize } from "../emit/xml.js";
 import {
   boundsOfPoints,
@@ -278,8 +279,64 @@ export function nudgeLabel(box: Rect, placed: readonly Rect[]): { dy: number; co
   return { dy: 0, collided: true };
 }
 
+/**
+ * The zoom a hardware box is shown at in a built model: the camera scale of the focus step(s)
+ * that contain it, as the renderer applies it (margins, canvas viewport, cap), so the level of
+ * detail matches what the viewer sees. 1 without a focus step.
+ */
+export function lodZoom(model: RenderModel, box: Box3, step?: number): number {
+  return objectZoom(box, model.scene, model.projection, step, (s) => zoomFor(model, s)?.scale);
+}
+
+/** The scene with every hardware object drawn at its resolved level of detail. */
+function withResolvedLods(inputs: ModelInputs, zooms: ReadonlyMap<string, number>): SceneGraph {
+  const models = inputs.hardware;
+  if (models === undefined) return inputs.scene;
+  let changed = false;
+  const objects = inputs.scene.objects.map((o) => {
+    const hw = o.hardware;
+    if (hw === undefined) return o;
+    const view = o.source === "node" ? "arch" : inputs.spec ? dcViewKind(inputs.spec) : "rack";
+    const lod = inputs.lodOverrides?.get(o.id) ?? resolveLod(hw, o.box, view, zooms.get(o.id) ?? 1);
+    if (lod === hw.lod) return o;
+    const parts = models.build({
+      type: hw.type,
+      box: o.box,
+      turned: hw.turned,
+      lod,
+      state: o.state,
+    });
+    if (parts === undefined) return o;
+    changed = true;
+    return { ...o, parts, hardware: { ...hw, lod } };
+  });
+  return changed ? { ...inputs.scene, objects } : inputs.scene;
+}
+
+/**
+ * Builds the model. Hardware objects pick their level of detail from the zoom the renderer shows
+ * them at, which depends on the finished view box, so a model with hardware is built again until
+ * the levels settle (they only ever step up with zoom, so this ends in a pass or two).
+ */
 export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
-  const { scene, theme, prefix } = inputs;
+  const hwObjects = inputs.scene.objects.filter((o) => o.hardware !== undefined);
+  let zooms = new Map<string, number>();
+  let built = buildPass(inputs, zooms);
+  if (hwObjects.length === 0 || inputs.hardware === undefined) return built;
+  for (let pass = 0; pass < 3; pass++) {
+    const next = new Map(
+      hwObjects.map((o) => [o.id, lodZoom(built.model, o.box, inputs.lodStep)] as const),
+    );
+    if ([...next].every(([id, z]) => (zooms.get(id) ?? 1) === z)) break;
+    zooms = next;
+    built = buildPass(inputs, zooms);
+  }
+  return built;
+}
+
+function buildPass(inputs: ModelInputs, zooms: ReadonlyMap<string, number>): BuiltModel {
+  const { theme, prefix } = inputs;
+  const scene = withResolvedLods(inputs, zooms);
   const projection = createProjection();
   const ids = createIds(prefix);
   const P = prefix;
@@ -558,15 +615,14 @@ export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
           faceNodes.push(wrap(part, drawTree(part, projection)));
           continue;
         }
-        // Drawn relative to the part's origin, so equal parts give equal bytes anywhere.
+        // Drawn relative to the part's origin, so equal parts give equal bytes anywhere: the
+        // offset is projected (and rounded) as a whole, not as a difference of rounded points.
         const at = projection.project(part.box.origin);
+        const o = part.box.origin;
         const local: Projection = {
           tileWidth: projection.tileWidth,
           zScale: projection.zScale,
-          project: (p) => {
-            const q = projection.project(p);
-            return { x: round2(q.x - at.x), y: round2(q.y - at.y) };
-          },
+          project: (p) => projection.project({ x: p.x - o.x, y: p.y - o.y, z: p.z - o.z }),
         };
         const drawn = drawTree(part, local);
         if (drawn.some(hasId)) {
@@ -603,7 +659,8 @@ export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
     // Icon: upright, flat, centered at the projected anchor (never skewed onto a face).
     const iconNodes: SvgNode[] = [];
     let aboveTop = bbox.y; // top of the solid or of its floating icon plate
-    if (o.icon) {
+    // a hardware model draws the icon plate only at its far level
+    if (o.icon && (o.hardware === undefined || o.hardware.lod === "far")) {
       const resolved = inputs.icons?.resolve(o.icon.ref);
       let def: SvgNode | undefined;
       if (resolved && !iconRefs.has(resolved.ref)) {
