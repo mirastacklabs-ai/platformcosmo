@@ -200,14 +200,6 @@ describe("sub()", () => {
     ).toThrow(/group/);
     expect(() => kitFor().sub("e", [0, 0, 0], [10, 10, 10], {}, () => {})).toThrow(/no children/);
   });
-
-  it("a child outside its group envelope is caught by craft lint", () => {
-    const k = kitFor();
-    k.sub("g", [0, 0, 0], [50, 50, 50], {}, (kk) => {
-      kk.part("c", [40, 0, 0], [50, 10, 10]);
-    });
-    expect(craftLint(k.done(), "far").map((i) => i.rule)).toContain("outside-envelope");
-  });
 });
 
 describe("shape()", () => {
@@ -251,5 +243,20 @@ describe("shape()", () => {
     expect(f.features).toEqual([
       { side: "front", feature: { kind: "inset", role: "slot", rectMm: [1, 2, 3, 4] } },
     ]);
+  });
+});
+
+describe("sub bounds", () => {
+  it("a sub child outside its parent throws; within epsilon passes", () => {
+    expect(() =>
+      kitFor().sub("g", [0, 0, 0], [50, 50, 50], {}, (kk) => {
+        kk.part("c", [40, 0, 0], [50, 10, 10]);
+      }),
+    ).toThrow("kit: part c leaves sub g");
+    expect(() =>
+      kitFor().sub("g", [0, 0, 0], [50, 50, 50], {}, (kk) => {
+        kk.part("c", [0, 0, 0], [50 + 1e-9, 50, 50]);
+      }),
+    ).not.toThrow();
   });
 });

@@ -159,6 +159,7 @@ export class ModelKit {
   private readonly byId = new Map<string, PartDraft>();
   private target: PartDraft[] = this.roots;
   private inSub = false;
+  private parent: PartDraft | undefined;
 
   constructor(
     private readonly req: HardwareRequest,
@@ -181,6 +182,14 @@ export class ModelKit {
     for (let i = 0; i < 3; i++) {
       if (!(size[i]! > 0) || at[i]! < -EPS || at[i]! + size[i]! > lim[i]! + EPS) {
         throw new Error(`kit: part ${id} leaves the envelope`);
+      }
+    }
+    const par = this.parent;
+    if (par !== undefined) {
+      for (let i = 0; i < 3; i++) {
+        if (at[i]! < par.at[i]! - EPS || at[i]! + size[i]! > par.at[i]! + par.size[i]! + EPS) {
+          throw new Error(`kit: part ${id} leaves sub ${par.id}`);
+        }
       }
     }
     const d: PartDraft = { id, at, size, o, features: [], children: [], group };
@@ -213,12 +222,14 @@ export class ModelKit {
     if (this.inSub) throw new Error(`kit: sub ${id} nested in a sub`);
     const d = this.draft(id, at, size, o, true);
     this.inSub = true;
+    this.parent = d;
     this.target = d.children;
     try {
       fill(this);
     } finally {
       this.target = this.roots;
       this.inSub = false;
+      this.parent = undefined;
     }
     if (d.children.length === 0) throw new Error(`kit: sub ${id} has no children`);
     return this;
@@ -244,15 +255,15 @@ export class ModelKit {
         const c = primitiveToKitPart(prim);
         if (c === undefined) continue;
         const cid = `${id}.${prim.id}`;
-        // Clamp float noise so the child stays inside the group envelope.
         const cat: Vec = [at[0] + c.at[0], at[1] + c.at[1], at[2] + c.at[2]];
-        const csz: Vec = [
-          Math.min(c.size[0], at[0] + size[0] - cat[0]),
-          Math.min(c.size[1], at[1] + size[1] - cat[1]),
-          Math.min(c.size[2], at[2] + size[2] - cat[2]),
-        ];
-        k.part(cid, cat, csz, c.part);
-        for (const f of c.features) k.feature(cid, f.side, f.feature);
+        k.part(cid, cat, c.size, c.part);
+        for (const f of c.features) {
+          // The shape's front is the device's visible face: the rear when turned (turned frame).
+          if (f.side === "front" && this.turned) {
+            const [u, v, w, h] = f.feature.rectMm;
+            k.feature(cid, "rear", { ...f.feature, rectMm: [c.size[0] - u - w, v, w, h] });
+          } else k.feature(cid, f.side, f.feature);
+        }
       }
     });
   }
