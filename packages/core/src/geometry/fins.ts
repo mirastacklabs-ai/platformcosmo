@@ -29,6 +29,17 @@ export const validFins = (f: FinSpec): boolean =>
   f.thickness < 1;
 
 /**
+ * The box that bevel and features sit on: the solid base under the fins (clamped to the box),
+ * undefined when `base` is 0. The caller checks `validFins` first.
+ */
+export function finHost(box: Box3, fins: FinSpec): Box3 | undefined {
+  const base = Math.min(Math.max(fins.base, 0), box.size.z);
+  return base > 0
+    ? { origin: box.origin, size: { x: box.size.x, y: box.size.y, z: base } }
+    : undefined;
+}
+
+/**
  * The paths of a heat-sink fin block in a box: a solid base of height `base` (clamped to the box),
  * with `count` fins above it spread along `axis`.
  *
@@ -50,8 +61,7 @@ export function finPaths(box: Box3, fins: FinSpec, projection: Projection): FinP
   if (!validFins(fins)) return none(primitiveFaces("cube", box, projection), box);
   const { origin: o, size: s } = box;
   const base = Math.min(Math.max(fins.base, 0), s.z);
-  const baseBox: Box3 | undefined =
-    base > 0 ? { origin: o, size: { x: s.x, y: s.y, z: base } } : undefined;
+  const baseBox = finHost(box, fins);
   const baseFaces = baseBox ? primitiveFaces("cube", baseBox, projection) : [];
   if (s.z - base <= 0) return none(baseFaces, baseBox);
   const alongX = fins.axis === "x";

@@ -146,6 +146,31 @@ describe("craftLint", () => {
     ]);
   });
 
+  test("subject-count counts a subject child", () => {
+    const gpu = (kidGroup?: string): ScenePart =>
+      part("gpu", [], {
+        material: "chassis",
+        children: [
+          part("die", cover(), {
+            material: "subject",
+            ...(kidGroup ? { group: kidGroup } : {}),
+          }),
+          part("pcb", cover()),
+        ],
+      });
+    expect(rules([gpu()], "open")).toEqual([]);
+    const two = [gpu("g1"), { ...gpu("g2"), id: "gpu2" }];
+    const out = craftLint(two, "open").filter((i) => i.rule === "subject-count");
+    expect(out).toHaveLength(1);
+    const split = part("gpu", [], {
+      children: [
+        part("d1", cover(), { material: "subject", group: "g1" }),
+        part("d2", cover(), { material: "subject", group: "g2" }),
+      ],
+    });
+    expect(rules([split], "open")).toEqual(["subject-count"]);
+  });
+
   test("outside-envelope: a child must lie inside its parent's box", () => {
     const kid = (id: string, o: { x: number; y: number; z: number }): ScenePart =>
       part(id, cover(), { box: { origin: o, size: { x: 1, y: 1, z: 0.5 } } });
@@ -164,5 +189,48 @@ describe("craftLint", () => {
     // within the 1e-6 tolerance
     const edge = group([kid("a", { x: 1 + 5e-7, y: 0, z: 0 })]);
     expect(rules([edge], "open")).toEqual([]);
+  });
+
+  describe("fins", () => {
+    const fins = { axis: "x", count: 4, base: 0.25, thickness: 0.5 } as const;
+    const finned = (features: FaceFeature[], f: ScenePart["fins"] = fins): ScenePart =>
+      part("hs", features, {
+        primitive: "cube",
+        fins: f,
+        material: "subject",
+        group: "g",
+      });
+    const slot = (v: number): FaceFeature =>
+      feat({
+        kind: "slots",
+        role: "slot",
+        cols: 1,
+        rows: 1,
+        round: false,
+        rect: { u: 0.2, v, w: 0.5, h: 0.05 },
+      } as never);
+
+    test("a feature is checked against the base, not the whole box", () => {
+      expect(rules([finned([slot(0.1)])], "near")).toEqual([]);
+      // v 0.5 is inside the 0.75 box but above the 0.25 base
+      expect(rules([finned([slot(0.5)])], "near")).toEqual(["outside-face"]);
+    });
+
+    test("a finned part never has a bare face", () => {
+      expect(rules([finned([])], "near")).toEqual([]);
+    });
+
+    test("base 0 leaves no host: any feature is outside-face", () => {
+      expect(rules([finned([slot(0.1)], { ...fins, base: 0 })], "near")).toEqual(["outside-face"]);
+      expect(rules([finned([], { ...fins, base: 0 })], "near")).toEqual([]);
+    });
+
+    test("an invalid spec lints like no fins", () => {
+      expect(rules([finned([], { ...fins, count: 0 })], "near")).toEqual([
+        "bare-face",
+        "bare-face",
+        "bare-face",
+      ]);
+    });
   });
 });

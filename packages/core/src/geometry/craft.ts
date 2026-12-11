@@ -7,6 +7,7 @@ import type {
   ScenePart,
 } from "../contracts/index.js";
 import { faceFrame } from "./faces.js";
+import { finHost, validFins } from "./fins.js";
 
 export interface CraftIssue {
   part: string;
@@ -63,10 +64,29 @@ function containsBox(outer: Box3, inner: Box3): boolean {
 
 const fmt = (r: FaceRect) => `(${r.u}, ${r.v}, ${r.w}, ${r.h})`;
 
+/** The box a part's decor sits on, as the renderer draws it: the fin base when fins draw. */
+function hostOf(p: ScenePart): { box: Box3 | undefined; finned: boolean } {
+  const finned =
+    p.material !== undefined && p.primitive === "cube" && p.fins !== undefined && validFins(p.fins);
+  return { box: finned && p.fins ? finHost(p.box, p.fins) : p.box, finned };
+}
+
 function lintPart(p: ScenePart, lod: DetailLod, out: CraftIssue[]): void {
   const features = p.features ?? [];
+  const host = hostOf(p);
   for (const face of FACES) {
-    const frame = faceFrame(p.box, face);
+    if (host.box === undefined) {
+      // Fins on no base: there is nothing to put a feature on.
+      for (const f of features.filter((x) => x.face === face)) {
+        out.push({
+          part: p.id,
+          rule: "outside-face",
+          detail: `${f.kind} ${fmt(f.rect)} on the ${face} face: the fins have no base`,
+        });
+      }
+      continue;
+    }
+    const frame = faceFrame(host.box, face);
     const here = features.filter((f) => f.face === face);
     const others = (f: FaceFeature) => here.filter((o) => o !== f);
 
@@ -132,6 +152,8 @@ function lintPart(p: ScenePart, lod: DetailLod, out: CraftIssue[]): void {
 
     if (
       lod === "near" &&
+      !host.finned &&
+      (p.children?.length ?? 0) === 0 && // a group draws only its children
       p.material !== undefined &&
       frame.width * frame.height > BARE_FACE_MAX_TILES2 &&
       here.length === 0
@@ -166,7 +188,7 @@ export function craftLint(parts: readonly ScenePart[], lod: DetailLod): CraftIss
     }
   }
 
-  const subjects = parts.filter((p) => p.material === "subject");
+  const subjects = flat.filter((p) => p.material === "subject");
   const groups = [...new Set(subjects.map((p) => p.group ?? p.id))].sort();
   const bad = lod === "far" ? groups.length > 1 : groups.length !== 1;
   if (bad) {
