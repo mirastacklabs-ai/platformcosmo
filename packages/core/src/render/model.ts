@@ -74,7 +74,10 @@ export interface ModelInputs {
    * @internal
    */
   readonly inlineShared?: boolean;
-  /** Hardware models of the DC pack, for the stages that build or step down models. */
+  /**
+   * Hardware models of the DC pack, for the stages that build or step down models.
+   * @experimental
+   */
   readonly hardware?: HardwareModels;
   /**
    * Internal: the detail step (a count) applied to hardware models.
@@ -346,7 +349,7 @@ function withResolvedLods(
  * model with hardware is built again until the levels settle. Each object's level is a ratchet
  * (far < near < open, never lowered within one build) and passes are compared by level, so the
  * sum of levels strictly rises on every pass that continues: with N hardware objects and three
- * levels the loop ends within 2N + 1 passes, and in practice in two or three.
+ * levels the loop is capped at 2N + 2 iterations (it ends within 2N + 1), and in practice in two or three.
  */
 export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
   const hwObjects = inputs.scene.objects.filter((o) => o.hardware !== undefined);
@@ -371,8 +374,9 @@ const LOWER: Readonly<Record<DetailLod, DetailLod>> = { open: "near", near: "far
  * Keeps a model within `ELEMENT_BUDGET`. While the layers (plus the emitter's overhead) are over,
  * the first object of `stepDownOrder` still above `far` drops one level, by a `lodOverrides`
  * entry (overrides beat the ratchet, so the step sticks) and the model is built again. A caller's
- * override is only ever lowered, and only from the level the object resolved to. Depends on the
- * spec and scale only, so every build (main or `-sNN` variant) reaches the same result.
+ * override is only ever lowered, and only from the level the object resolved to. Deterministic
+ * for a given spec and scale; `-sNN` variants guard independently, each with its own `lodStep`,
+ * so they can settle on different levels from the main build.
  */
 function guardBudget(
   inputs: ModelInputs,
