@@ -5,7 +5,7 @@ import { bareRegistry } from "../src/registry.js";
 import { rackHeightMm } from "../src/components/rack.js";
 import { MM_PER_TILE, U_MM } from "../src/units.js";
 
-// the components' own drawings (bounds, ports, 1.1 parts); the hardware models are in hardware-dc.test.ts
+// the components' own 1.1 drawings (bounds, ports, parts); the gpu node's model is in hardware-dc.test.ts
 const reg = bareRegistry;
 const ctx: DcBuildContext = { id: "x", state: "healthy" };
 const EPS = 1e-3;

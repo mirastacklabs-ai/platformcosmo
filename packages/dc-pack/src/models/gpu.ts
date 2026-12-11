@@ -187,8 +187,8 @@ function near(k: ModelKit): void {
   const vh = H - d.bayH - 2 - vy;
   const vw = d.x1 - d.x0;
   k.part("intake", [d.x0, fy, vy], [vw, FRONT_DEPTH, vh], { material: "chassis", bevelMm: 1 });
-  k.feature("intake", "front", slots([6, 4, vw - 12, vh - 8], 32, 2));
-  k.feature("intake", "top", slots([6, 4, vw - 12, FRONT_DEPTH - 8], 32, 1));
+  k.feature("intake", "front", slots([6, 4, vw - 12, vh - 8], 20, 2));
+  k.feature("intake", "top", slots([6, 4, vw - 12, FRONT_DEPTH - 8], 20, 1));
   hide(k, "intake", "rear", vw, vh);
 
   // The lid and walls: one body between the front and the rear panel.
@@ -199,8 +199,8 @@ function near(k: ModelKit): void {
   hide(k, "body", "rear", bw, H);
   k.feature("body", "top", seam([0, 24, bw, 0], "u"));
   k.feature("body", "top", seam([0, bd - 24, bw, 0], "u"));
-  k.feature("body", "top", slots([30, 60, bw - 60, 150], 18, 3));
-  k.feature("body", "top", slots([30, bd - 24 - 36 - 190, bw - 60, 190], 18, 4));
+  k.feature("body", "top", slots([30, 60, bw - 60, 150], 10, 2));
+  k.feature("body", "top", slots([30, bd - 24 - 36 - 190, bw - 60, 190], 10, 3));
   for (const side of ["right", "left"] as const) {
     k.feature("body", side, slots([80, H * 0.3, 320, H * 0.4], 22, 3));
     k.feature("body", side, {
@@ -366,6 +366,6 @@ export const gpuNode: ModelDef = {
   build(k, lod) {
     if (lod === "near") near(k);
     else if (lod === "open") open(k);
-    else farModel(k, { bands: farBands(k) });
+    else farModel(k, { bands: farBands(k), subjectGroup: "fan-wall" });
   },
 };

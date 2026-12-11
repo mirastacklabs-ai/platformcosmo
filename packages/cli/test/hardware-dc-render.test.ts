@@ -39,15 +39,12 @@ const stepOf = (m: core.RenderModel, focus: string): number =>
 describe("dc-hall hardware levels", () => {
   const hall = example("dc-hall");
 
-  test("slot and equipment objects are hardware at far; the hall view is far", () => {
+  test("only the gpu node is hardware (the one type with a near model), at far in a hall", () => {
     const sc = core.buildScene(hall, { dc: dcPack, icons });
     const hw = sc.objects.filter((o) => o.hardware !== undefined);
-    expect(hw.length).toBeGreaterThan(10);
-    expect(hw.every((o) => o.hardware!.lod === "far" && o.hardware!.level === "auto")).toBe(true);
-    expect(sc.objects.filter((o) => o.type === "rack").every((o) => o.hardware === undefined)).toBe(
-      true,
-    );
-    expect(sc.objects.find((o) => o.id === "crah-1")!.hardware!.type).toBe("crah");
+    expect(hw.map((o) => o.id)).toEqual(["rack-a1/gpu"]);
+    expect(hw[0]!.hardware).toEqual({ type: "gpu-node", lod: "far", turned: false, level: "auto" });
+    expect(sc.objects.find((o) => o.id === "crah-1")!.hardware).toBeUndefined();
   });
 
   test("rack-a1/gpu resolves to near (zoom 3 gives 2.7 tiles); a slot no step zooms on stays far", () => {
@@ -55,8 +52,6 @@ describe("dc-hall hardware levels", () => {
     const gpu = objectOf(m, "rack-a1/gpu");
     expect(gpu.hardware!.lod).toBe("near");
     expect(gpu.box.size.x * 3).toBeCloseTo(2.7, 1);
-    // rack-b slots are in no focus step, so they keep the hall's far level
-    expect(objectOf(m, "rack-b1/srv-1").hardware!.lod).toBe("far");
   });
 
   test("a step draws the node at the level its own camera shows", () => {
@@ -69,8 +64,6 @@ describe("dc-hall hardware levels", () => {
     const feats = (x: core.RenderModel) =>
       objectOf(x, "rack-a1/gpu").parts!.flatMap((p) => p.features ?? []).length;
     expect(feats(gpuStep)).toBeGreaterThan(feats(hallStep) + 10);
-    // the other slots of the rack are far-only types: a zoom changes their level, not their look
-    expect(objectOf(gpuStep, "rack-a1/srv-1").hardware!.lod).toBe("far");
   });
 });
 
@@ -88,7 +81,7 @@ describe("dc-hall through the real render path", () => {
       return (svg.match(/class="[^"]*h-subject[^"]*"/g) ?? []).length;
     };
     // step 1 is the whole hall (far); the gpu step zooms to 3x: six fans, three faces each
-    expect(fans("step-01.svg")).toBe(0);
+    expect(fans("step-01.svg")).toBe(3); // far: one chassis in the accent material, three faces
     expect(fans("step-04.svg")).toBe(18);
   });
 });
@@ -120,11 +113,11 @@ describe("hall-to-heatsink: slot templates beat the built-in model", () => {
     } finally {
       await rm(out, { recursive: true, force: true });
     }
-    // an untargeted rack at rest draws the model, at the hall's far level
+    // server-2u has no near model yet: the untargeted racks keep the 1.1 drawing
     const sc = core.buildScene(example("hall-to-heatsink"), { dc: dcPack, icons });
     const r1 = sc.objects.find((o) => o.id.startsWith("r1/"))!;
-    expect(r1.hardware).toEqual({ type: "server-2u", lod: "far", turned: false, level: "auto" });
-    expect(r1.parts!.every((p) => p.id.startsWith("server-2u."))).toBe(true);
+    expect(r1.hardware).toBeUndefined();
+    expect(r1.parts!.map((p) => p.id)).toContain("chassis");
   });
 });
 

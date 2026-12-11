@@ -231,7 +231,6 @@ const hall = (): PlatformCosmoSpec =>
         slots: [
           { at: 1, type: "switch-tor", id: "tor" },
           { at: 2, type: "server-1u" },
-          { at: 10, type: "gpu-node", id: "g" },
         ],
       },
       {
@@ -350,8 +349,7 @@ describe("rack tree (loaded rack, assemblies.md 19.1)", () => {
       const slot = a.root.children.find((c) => c.id === id)!;
       expect(slot.kind).toBe("sub");
       expect(slot.path).toBe(`r1/${id}`);
-      // a far model is one chassis leaf; the gpu node's near model is many
-      expect(slot.children.length).toBeGreaterThan(id === "gpu" ? 10 : 0);
+      expect(slot.children.length).toBeGreaterThan(3);
     }
     expect(a.root.children.find((c) => c.id === "gpu")!.type).toBe("gpu-node");
     expect(a.root.children.find((c) => c.id === "gpu")!.label).toBe("8-GPU node");
@@ -364,7 +362,7 @@ describe("rack tree (loaded rack, assemblies.md 19.1)", () => {
     expect(n("r1/frame/rear-door").role).toBe("cover");
     expect(n("r1/frame/rear-door/left").role).toBe("cover");
     expect(n("r1/c1/chassis").role).toBe("shell");
-    expect(n("r1/gpu/label").role).toBe("body");
+    expect(n("r1/c1/front").role).toBe("body");
   });
 
   it("leaves lists every leaf, depth first, each a real leaf with geometry", () => {
@@ -446,12 +444,12 @@ describe("mirrored fronts", () => {
 
   it("the device front is toward the rack front in both orientations", () => {
     for (const a of [a1, b1]) {
-      const slot = a.root.children.find((c) => c.id === "g")!;
-      const front = slot.children.find((c) => c.id === "label")!;
-      const body = slot.children.find((c) => c.id === "body")!;
+      const slot = a.root.children.find((c) => c.id !== "frame")!;
+      const front = slot.children.find((c) => c.id === "front")!;
+      const chassis = slot.children.find((c) => c.id === "chassis")!;
       const f = front.world.origin.y + front.world.size.y / 2;
-      const c = body.world.origin.y + body.world.size.y / 2;
-      // the label on the bay row lies on the front side of the body's centre
+      const c = chassis.world.origin.y + chassis.world.size.y / 2;
+      // front plate lies on the front side of the chassis centre
       expect(a.frame.front === "+y" ? f > c : f < c).toBe(true);
     }
   });
@@ -828,8 +826,9 @@ describe("slot internals (rack -> server -> internals, assemblies.md 19.4)", () 
     expect(diagnostics).toEqual([]);
   });
 
-  it("the device is tray + lid plus the template's parts, no chassis (a far model has no faceplate or rear)", () => {
+  it("the device is tray + lid + faceplate + rear plus the template's parts, no chassis", () => {
     expect(srv.children.map((c) => c.id)).toEqual([
+      "rear",
       "tray",
       "board",
       "cpu-1",
@@ -849,12 +848,13 @@ describe("slot internals (rack -> server -> internals, assemblies.md 19.4)", () 
       "fan-5",
       "psu",
       "lid",
+      "faceplate",
     ]);
     expect(find(a.root, "r1/srv/chassis")).toBeUndefined();
     expect(find(a.root, "r1/srv/lid")!.role).toBe("cover");
     expect(find(a.root, "r1/srv/lid")!.mates).toBe("r1/srv/tray");
     expect(find(a.root, "r1/srv/tray")!.geometry!.solid).toBe(false);
-    expect(find(a.root, "r1/srv/faceplate")).toBeUndefined();
+    expect(find(a.root, "r1/srv/faceplate/front")).toBeDefined();
     expect(srv.type).toBe("server-2u");
     expect(srv.label).toBe("App server");
     // a slot without `assembly` is a plain device
@@ -869,9 +869,7 @@ describe("slot internals (rack -> server -> internals, assemblies.md 19.4)", () 
     expect(r.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
     const gpu = find(must(r.assembly).root, "r1/gpu")!;
     const ids = gpu.children.map((c) => c.id);
-    expect(ids).toContain("tray");
-    expect(ids).toContain("lid");
-    expect(ids).toContain("cpu-1");
+    for (const id of ["tray", "lid", "cpu-1"]) expect(ids).toContain(id);
     expect(ids).not.toContain("body");
     expect(find(must(r.assembly).root, "r1/gpu/faceplate")!.children.length).toBeGreaterThan(5);
   });
@@ -1350,13 +1348,12 @@ describe("review round", () => {
       const pdu = find(a.root, `${rack}/frame/pdu-a`)!;
       const obj = frag.objects.find((o) => o.id === rack || o.id === `${rack}_front`)!;
       void obj;
-      // the gpu node's label plate and LED sit at one end of the bay row
-      const slot = a.root.children.find((c) => c.id === "g")!;
-      const led = find(a.root, `${slot.path}/label`)!;
+      const slot = a.root.children.find((c) => c.id !== "frame")!;
+      const led = find(a.root, `${slot.path}/led-0`)!;
       const slotMid = cx(slot.world);
       if (a.frame.front === "+y") {
         expect(cx(pdu.world)).toBeLessThan(mid);
-        expect(cx(led.world)).toBeGreaterThan(slotMid);
+        expect(cx(led.world)).toBeLessThan(slotMid);
       } else {
         sawMirror = true;
         // the 1.1 fragment turns the rack too (x flips with y), so the PDU sits on the same
@@ -1369,7 +1366,7 @@ describe("review round", () => {
         const oldPdu = old.find((p) => p.id === "pdu-a")!;
         expect(cx(oldPdu.box)).toBeGreaterThan(mid);
         expect(cx(pdu.world)).toBeGreaterThan(mid);
-        expect(cx(led.world)).toBeLessThan(slotMid);
+        expect(cx(led.world)).toBeGreaterThan(slotMid);
       }
     }
     expect(sawMirror).toBe(true);

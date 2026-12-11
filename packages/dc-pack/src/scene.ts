@@ -221,7 +221,9 @@ export function buildDcScene(spec: PlatformCosmoSpec): DcSceneFragment {
     state: SpecState,
     fallback: readonly ScenePart[],
   ): Pick<SceneObject, "parts" | "hardware"> => {
-    const parts = hardwareModels.build({ type, box: b, turned, lod, state });
+    const parts = hardwareModels.dcTypes.includes(type)
+      ? hardwareModels.build({ type, box: b, turned, lod, state })
+      : undefined;
     return parts === undefined
       ? { parts: depthSort(fallback) }
       : { parts, hardware: { type, lod, turned, level: "auto" } };

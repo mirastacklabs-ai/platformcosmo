@@ -25,7 +25,7 @@ const NODE_DC: Readonly<Record<string, string>> = {
   storage: "storage-shelf",
 };
 
-const dcTypes: readonly string[] = [...deviceDefs, ...equipmentDefs].map((d) => d.type);
+const allDcTypes: readonly string[] = [...deviceDefs, ...equipmentDefs].map((d) => d.type);
 
 const LOD_ORDER: readonly DetailLod[] = ["far", "near", "open"];
 
@@ -39,7 +39,7 @@ function effectiveLod(have: readonly DetailLod[], want: DetailLod): DetailLod | 
 const defs: readonly ModelDef[] = [
   gpuNode,
   {
-    dcTypes,
+    dcTypes: allDcTypes,
     nodeTypes: Object.keys(NODE_DC),
     lods: ["far"],
     build: (k) => farModel(k, { bands: farBands(k) }),
@@ -81,6 +81,15 @@ const nodeTypes: readonly string[] = defs
   .filter((d) => d.lods.includes("near"))
   .flatMap((d) => d.nodeTypes ?? [])
   .filter((t) => t in NODE_DC);
+
+/**
+ * DC types drawn as their model: only those whose model has a `near` level (as `nodeTypes`);
+ * the others keep the 1.1 drawing until their near model lands. Far models stay registered for
+ * the level fallback.
+ */
+const dcTypes: readonly string[] = defs
+  .filter((d) => d.lods.includes("near"))
+  .flatMap((d) => d.dcTypes);
 
 export const hardwareModels: HardwareModels = {
   nodeTypes,

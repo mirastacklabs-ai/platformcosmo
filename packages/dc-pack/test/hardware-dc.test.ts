@@ -61,26 +61,24 @@ describe("component ports and bounds (snapshot taken before the models were wire
 });
 
 describe("dc-hall objects", () => {
-  it("every slot and equipment object is hardware at far in a hall; racks are not", () => {
-    expect(hwObjects.length).toBe(
-      fragment.objects.filter(
-        (o) => o.type !== "rack" && o.source === "dc" && o.parts?.[0]?.material !== undefined,
-      ).length,
-    );
-    expect(hwObjects.length).toBeGreaterThan(10);
-    for (const o of hwObjects) {
-      expect(o.hardware!.lod, o.id).toBe("far");
-      expect(o.hardware!.level).toBe("auto");
-      expect(hardwareModels.dcTypes, o.id).toContain(o.hardware!.type);
-      expect(o.hardware!.type).toBe(o.type);
+  it("only the gpu node (the one type with a near model) is hardware, at far in a hall", () => {
+    expect(hwObjects.map((o) => o.id)).toEqual(["rack-a1/gpu"]);
+    const o = objectOf("rack-a1/gpu");
+    expect(o.hardware).toEqual({ type: "gpu-node", lod: "far", turned: false, level: "auto" });
+    expect(o.parts!.every((p) => inside(p.box, o.box, 1e-6))).toBe(true);
+    // far keeps the accent: one chassis in the subject material
+    expect(o.parts!.map((p) => p.material)).toEqual(["subject"]);
+  });
+
+  it("every other device, the equipment and the racks keep their 1.1 drawing", () => {
+    for (const o of fragment.objects.filter((x) => x.id !== "rack-a1/gpu")) {
+      expect(o.hardware, o.id).toBeUndefined();
       expect(
-        o.parts!.every((p) => inside(p.box, o.box, 1e-6)),
+        o.parts?.some((p) => p.material !== undefined),
         o.id,
-      ).toBe(true);
+      ).toBeFalsy();
     }
-    for (const o of fragment.objects.filter((x) => x.type === "rack")) {
-      expect(o.hardware).toBeUndefined();
-    }
+    expect(objectOf("crah-1").parts!.length).toBeGreaterThan(3);
   });
 
   it("a rack-only spec (no rows or aisles) starts at near", () => {
@@ -105,15 +103,29 @@ describe("dc-hall objects", () => {
 });
 
 describe("devices in a mirrored row are turned", () => {
-  // the cold aisle makes row-b face the viewer's -y side: its racks are the half-turned ones
-  it("row B's devices are turned, row A's are not", () => {
-    expect(objectOf("rack-a1/gpu").hardware!.turned).toBe(false);
-    expect(objectOf("rack-b1/srv-1").hardware!.turned).toBe(true);
-    expect(objectOf("rack-b2/tor").hardware!.turned).toBe(true);
+  // the cold aisle makes row B face the viewer's -y side: its racks are the half-turned ones
+  const two = {
+    meta: { version: "1" },
+    racks: ["a", "b"].map((id) => ({
+      id,
+      slots: [{ id: "g", at: 4, size: 4, type: "gpu-node" }],
+    })),
+    rows: [
+      { id: "row-a", members: ["a"] },
+      { id: "row-b", members: ["b"] },
+    ],
+    aisles: [{ id: "cold", kind: "cold", rows: ["row-a", "row-b"] }],
+  } as unknown as PlatformCosmoSpec;
+  const f2 = dcPack.buildScene(two);
+  const gpu = (r: string) => f2.objects.find((o) => o.id === `${r}/g`)!;
+
+  it("row B's gpu node is turned, row A's is not", () => {
+    expect(gpu("a").hardware!.turned).toBe(false);
+    expect(gpu("b").hardware!.turned).toBe(true);
   });
 
   it("turned parts are the model built turned in the same box", () => {
-    const o = objectOf("rack-b1/srv-1");
+    const o = gpu("b");
     const same = (turned: boolean) =>
       hardwareModels.build({ type: o.type, box: o.box, turned, lod: "far", state: o.state });
     expect(o.parts).toEqual(same(true));

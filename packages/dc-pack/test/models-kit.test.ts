@@ -4,9 +4,13 @@ import { craftLint } from "@platformcosmo/core/internal";
 import { dcPack } from "../src/index.js";
 import { ModelKit, primitiveToKitPart } from "../src/models/kit.js";
 import { hardwareModels } from "../src/models/index.js";
+import { deviceDefs } from "../src/components/devices.js";
+import { equipmentDefs } from "../src/components/equipment.js";
 import { ctxBox, expectDisjoint, inside, request } from "./model-helpers.js";
 
 const hw = dcPack.hardware!;
+// far models exist for every DC type, though only those with a near model are drawn
+const allDcTypes = [...deviceDefs, ...equipmentDefs].map((d) => d.type);
 const featuresOf = (parts: readonly ScenePart[]): FaceFeature[] =>
   parts.flatMap((p) => [
     ...(p.features ?? []),
@@ -21,7 +25,7 @@ describe("dcPack.hardware", () => {
   it("is wired and lists the node types", () => {
     expect(hw).toBe(hardwareModels);
     expect(hw.nodeTypes).toEqual(["gpu", "inference-server"]);
-    expect(hw.dcTypes).toHaveLength(22);
+    expect(hw.dcTypes).toEqual(["gpu-node"]); // only types with a near model draw it
   });
 
   it("envelopes: DC types, and node types take their DC type's", () => {
@@ -49,7 +53,7 @@ describe("dcPack.hardware", () => {
 
   for (const turned of [false, true]) {
     describe(`far models, turned=${turned}`, () => {
-      for (const type of [...hw.dcTypes, ...hw.nodeTypes]) {
+      for (const type of [...allDcTypes, ...hw.nodeTypes]) {
         const box = ctxBox(1.2, 1.7, 0.9, 3, -2, 0.5);
         const parts = hw.build(request(type, box, { turned }))!;
 
