@@ -195,6 +195,49 @@ describe("shared defs across a DC floor", () => {
     });
   };
 
+  test("near bays shared across four racks: one hoisted def per id, reused, none dangling", () => {
+    const four = ["g1", "g2", "g3", "g4"];
+    const hall = {
+      ...floor,
+      racks: four.map(rack),
+      rows: [
+        { id: "row-a", members: ["g1", "g2"] },
+        { id: "row-b", members: ["g3", "g4"] },
+      ],
+    } as unknown as core.PlatformCosmoSpec;
+    const m = core.buildModel({
+      scene: core.buildScene(hall, { dc: dcPack, icons }),
+      theme,
+      font: "system",
+      prefix: "pc-t",
+      icons,
+      hardware: dcPack.hardware,
+      spec: hall,
+      lodOverrides: new Map(four.map((n) => [`${n}/gpu`, "near"] as const)),
+    } as core.ModelInputs);
+    // near is under budget: the guard leaves the overrides alone
+    // (g2 is taken apart in the steps, so its gpu node is its leaves)
+    const lods = ["g1", "g3", "g4"].map((n) => objectOf(m, `${n}/gpu`).hardware!.lod);
+    expect(lods).toEqual(["near", "near", "near"]);
+    const variants = [
+      animated(m),
+      ...["-st", "-s01", "-s02", "-s03"].map((v) => emitVariant(m, v)),
+    ];
+    for (const svg of variants) {
+      const uses = [...svg.matchAll(/<use [^>]*href="#([^"]+)"/g)].map((x) => x[1]!);
+      expect(uses.length).toBeGreaterThan(0);
+      const counts = new Map<string, number>();
+      for (const id of uses) counts.set(id, (counts.get(id) ?? 0) + 1);
+      for (const id of counts.keys()) {
+        expect(svg.match(new RegExp(`id="${id}"`, "g")) ?? [], id).toHaveLength(1);
+      }
+    }
+    const used = new Map<string, number>();
+    for (const x of animated(m).matchAll(/<use [^>]*href="#([^"]+)"/g))
+      used.set(x[1]!, (used.get(x[1]!) ?? 0) + 1);
+    expect(Math.max(...used.values())).toBeGreaterThan(1);
+  });
+
   test("the shared open models are drawn once: one gpu-module def for all the nodes", () => {
     const svg = animated(model());
     const ids = new Set(

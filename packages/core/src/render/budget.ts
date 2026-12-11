@@ -4,13 +4,16 @@ import type { DetailLod, Layer, SvgNode } from "../contracts/index.js";
 export const ELEMENT_BUDGET = 5000;
 
 /**
- * Margin for what the emitter and animator add around the model layers (root, defs, style,
- * title, and the animation's own elements, which grow with flows and steps). The guard keeps
- * layers plus this margin within `ELEMENT_BUDGET`, so an accepted model stays under the budget
- * in the final SVG. Measured on the gallery the overhead is 34 to 90 elements, so 500 leaves
- * room for much larger animations; the later `budget/elements` check still reports any excess.
+ * The layer count is a lower bound of the final SVG's element count (the emitter adds the root,
+ * defs, style and the animation's elements). A model whose layers stay at or under
+ * `fastAcceptLimit` is accepted without measuring the real SVG. The margin is the fixed part of
+ * that overhead (a gallery spec adds 34 to 90 in all); each flow adds about seven particle
+ * elements, allowed here as 12.
  */
-export const EMIT_OVERHEAD = 500;
+const FAST_ACCEPT_MARGIN = 500;
+const PER_FLOW_ALLOWANCE = 12;
+export const fastAcceptLimit = (scene: { readonly flows: readonly unknown[] }): number =>
+  ELEMENT_BUDGET - FAST_ACCEPT_MARGIN - PER_FLOW_ALLOWANCE * scene.flows.length;
 
 /**
  * Start tags in the model layers, counted as the emitter writes them: a shared def is one `<g>`

@@ -352,7 +352,18 @@ export function createRender(deps: RenderDeps): RenderFn {
         ...(darkTheme ? { darkTheme } : {}),
         font,
         prefix,
-        ...(options.dc?.hardware ? { hardware: options.dc.hardware } : {}),
+        ...(options.dc?.hardware
+          ? {
+              hardware: options.dc.hardware,
+              // the budget guard counts the SVG the animated output really has
+              measure: (m: RenderModel) =>
+                countElements(
+                  deps.emit(m, deps.createAnimator().animate(m, { speed, motion, mode: "loop" }), {
+                    font,
+                  }),
+                ),
+            }
+          : {}),
         ...(options.icons ? { icons: options.icons } : {}),
         // DC hardware picks hall or rack thresholds from the spec (rows or aisles make a hall)
         ...(parsed.figures !== undefined ||

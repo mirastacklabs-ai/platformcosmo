@@ -13,8 +13,8 @@ import { exportOutputs, rasterize } from "../src/export/index.js";
 import { optimize } from "../src/optimize/index.js";
 import {
   ELEMENT_BUDGET,
-  EMIT_OVERHEAD,
   countLayerElements,
+  fastAcceptLimit,
   stepDownOrder,
 } from "../src/render/budget.js";
 import { createRender } from "../src/render/index.js";
@@ -88,6 +88,41 @@ function sceneOf(n: number, focus?: string): SceneGraph {
   };
 }
 
+/** `sceneOf(n)` plus `edges` parallel edges, each with a flow, and a many-step timeline. */
+function busyScene(n: number, edges: number): SceneGraph {
+  const sc = sceneOf(n);
+  const p = (x: number) => ({ x, y: 0.5, z: 0.05 });
+  const es = Array.from({ length: edges }, (_, k) => {
+    const i = k % (n - 1);
+    return {
+      id: `e${k}`,
+      from: sc.objects[i]!.id,
+      to: sc.objects[i + 1]!.id,
+      kind: "edge" as const,
+      style: "solid" as const,
+      bidirectional: false,
+      hidden: false,
+      path: [p(i * 2 + 1), p(i * 2 + 2)],
+      arrow: { start: false, end: true },
+    };
+  });
+  const flows = es.map((e, k) => ({
+    id: `f${k}`,
+    edge: e.id,
+    kind: "normal" as const,
+    rate: 1,
+    reverse: false,
+  }));
+  const timeline = Array.from({ length: 20 }, (_, k) => ({
+    index: k + 1,
+    duration: 3,
+    states: { [sc.objects[k % n]!.id]: k % 2 ? ("down" as const) : ("healthy" as const) },
+    flows: k % 2 ? [] : flows,
+    metrics: {},
+  }));
+  return { ...sc, edges: es, flows, timeline } as SceneGraph;
+}
+
 const inputs = (scene: SceneGraph, hardware: HardwareModels) => ({
   scene,
   theme: fixtureTheme(),
@@ -102,14 +137,21 @@ const dc = (hardware: HardwareModels): DcPack => ({
   hardware,
 });
 
-const renderWith = async (scene: SceneGraph, hardware: HardwareModels) => {
+const renderWith = async (
+  scene: SceneGraph,
+  hardware: HardwareModels,
+  count?: (n: number) => void,
+) => {
   const r = createRender({
     validate: (s) => ({ valid: true, spec: s as never, diagnostics: [] }),
     buildScene: () => scene,
     createAnimator,
     exportOutputs,
     rasterize,
-    emit,
+    emit: (m, l, o) => {
+      count?.(countLayerElements(m.layers));
+      return emit(m, l, o);
+    },
     optimize,
   });
   return r(
@@ -142,22 +184,51 @@ describe("stepDownOrder", () => {
 });
 
 describe("the element budget guard", () => {
-  test("a scene under budget is built once: no warning, no overrides", () => {
+  test("a scene under budget is built once: no warning, no measuring, no rebuild", () => {
     const calls: string[] = [];
     const models = stub(STUB);
     const counting: HardwareModels = {
       ...models,
       build: (req) => {
-        calls.push(req.lod);
+        calls.push(`${req.type}:${req.lod}`);
         return models.build(req);
       },
     };
-    const first = buildModelWithDiagnostics(inputs(sceneOf(3), counting));
-    expect(first.diagnostics.map((d) => d.code)).not.toContain("budget/detail");
-    const n = calls.length;
-    const again = buildModelWithDiagnostics(inputs(sceneOf(3), counting));
-    expect(calls.length).toBe(2 * n);
-    expect(JSON.stringify(again.model.layers)).toBe(JSON.stringify(first.model.layers));
+    let measured = 0;
+    const built = buildModelWithDiagnostics({
+      ...inputs(sceneOf(3), counting),
+      measure: () => ++measured,
+    });
+    expect(built.diagnostics.map((d) => d.code)).not.toContain("budget/detail");
+    expect(measured).toBe(0);
+    // one settle is two passes (build, then confirm the levels at the measured zoom), each asking
+    // the model for the 3 objects at their level (open); a rebuild by the guard would add more
+    expect(calls).toEqual(Array(6).fill("stub:open"));
+  });
+
+  test("when every object is far and the model is still over, the warning says so", () => {
+    const fat: Parts = { far: 1300, near: 1300, open: 1300 };
+    const models = stub(fat);
+    const base = sceneOf(1);
+    // the scene arrives with the far parts already built, as the scene stage leaves it
+    const scene = {
+      ...base,
+      objects: base.objects.map((o) => ({
+        ...o,
+        parts: models.build({
+          type: "stub",
+          box: o.box,
+          turned: false,
+          lod: "far",
+          state: o.state,
+        }),
+      })),
+    } as SceneGraph;
+    const built = buildModelWithDiagnostics(inputs(scene, models));
+    const warn = built.diagnostics.find((d) => d.code === "budget/detail");
+    expect(warn?.message).toMatch(/^Detail reduced to far; still over 5000 elements: n01 open→far/);
+    expect(warn?.params?.["reduced"]).toBe("n01:open>far");
+    expect(countLayerElements(built.model.layers)).toBeGreaterThan(ELEMENT_BUDGET);
   });
 
   test("an over-budget scene steps detail down in stepDownOrder, to at most 5000 elements", () => {
@@ -165,9 +236,7 @@ describe("the element budget guard", () => {
     const warns = built.diagnostics.filter((d) => d.code === "budget/detail");
     expect(warns).toHaveLength(1);
     expect(warns[0]).toMatchObject({ severity: "warning", path: "" });
-    expect(countLayerElements(built.model.layers) + EMIT_OVERHEAD).toBeLessThanOrEqual(
-      ELEMENT_BUDGET,
-    );
+    expect(countLayerElements(built.model.layers)).toBeLessThanOrEqual(ELEMENT_BUDGET);
     // the narrowest non-focus objects went first, each as far as needed; the focus target stayed open
     const lods = lodsOf(built.model.scene);
     expect(lods["n05"]).toBe("open");
@@ -190,9 +259,7 @@ describe("the element budget guard", () => {
       .map((e) => e.split(":")[0]);
     expect(reduced.at(-1)).toBe("n05");
     expect(new Set(reduced).size).toBe(12);
-    expect(countLayerElements(built.model.layers) + EMIT_OVERHEAD).toBeLessThanOrEqual(
-      ELEMENT_BUDGET,
-    );
+    expect(countLayerElements(built.model.layers)).toBeLessThanOrEqual(ELEMENT_BUDGET);
   });
 
   test("a caller override of open on a focus target is still stepped down when the budget needs it", () => {
@@ -204,9 +271,7 @@ describe("the element budget guard", () => {
     });
     expect(lodsOf(built.model.scene)["n01"]).not.toBe("open");
     expect(built.diagnostics.map((d) => d.code)).toContain("budget/detail");
-    expect(countLayerElements(built.model.layers) + EMIT_OVERHEAD).toBeLessThanOrEqual(
-      ELEMENT_BUDGET,
-    );
+    expect(countLayerElements(built.model.layers)).toBeLessThanOrEqual(ELEMENT_BUDGET);
   });
 
   test("a caller override below the resolved level is never raised", () => {
@@ -226,5 +291,35 @@ describe("the element budget guard", () => {
     expect(a.diagnostics.map((d) => d.code)).toContain("budget/detail");
     expect(a.diagnostics.map((d) => d.code)).not.toContain("budget/elements");
     expect(svg).toBe(String(b.outputs[0]?.data));
+  });
+
+  test("many flows: layers under 5000 but the emitted SVG over, and the guard lowers detail until the SVG fits", async () => {
+    const parts: Parts = { far: 1, near: 12, open: 94 };
+    const scene = busyScene(12, 80);
+    const layers: number[] = [];
+    const r = await renderWith(scene, stub(parts), (n) => layers.push(n));
+    // the setup: the lowest-cost build the guard can accept by layers alone is still over once emitted
+    const unguarded = buildModelWithDiagnostics(inputs(scene, stub(parts)));
+    const raw = countLayerElements(unguarded.model.layers);
+    expect(raw).toBeLessThanOrEqual(ELEMENT_BUDGET);
+    expect(raw).toBeGreaterThan(fastAcceptLimit(scene));
+    const svg = String(r.outputs[0]?.data);
+    expect(countElements(svg)).toBeLessThanOrEqual(ELEMENT_BUDGET);
+    expect(r.diagnostics.map((d) => d.code)).toContain("budget/detail");
+    expect(r.diagnostics.map((d) => d.code)).not.toContain("budget/elements");
+  });
+
+  test("the same many-flow scene without the guard's help would be over budget when emitted", async () => {
+    const parts: Parts = { far: 1, near: 12, open: 94 };
+    const scene = busyScene(12, 80);
+    const model = buildModelWithDiagnostics(inputs(scene, stub(parts))).model;
+    const svg = emit(
+      model,
+      createAnimator().animate(model, { speed: 1, motion: "smil", mode: "loop" }),
+      {
+        font: "system",
+      },
+    );
+    expect(countElements(svg)).toBeGreaterThan(ELEMENT_BUDGET);
   });
 });

@@ -33,7 +33,7 @@ import { hardwareDecor, hardwareFaceClass, hardwareFins } from "./hardware.js";
 import { SHARED_DEF_TAG, createIds, iconDef } from "../emit/index.js";
 import { zoomFor } from "../anim/timeline.js";
 import { dcViewKind, inFocus, objectZoom, resolveLod } from "../scene/lod.js";
-import { ELEMENT_BUDGET, EMIT_OVERHEAD, countLayerElements, stepDownOrder } from "./budget.js";
+import { ELEMENT_BUDGET, countLayerElements, fastAcceptLimit, stepDownOrder } from "./budget.js";
 import { h, serialize } from "../emit/xml.js";
 import {
   boundsOfPoints,
@@ -86,6 +86,12 @@ export interface ModelInputs {
    * @internal
    */
   readonly lodOverrides?: ReadonlyMap<string, DetailLod>;
+  /**
+   * Internal: the element count of the model as the final SVG draws it (animation included),
+   * for the budget guard. Without it the guard counts layers only.
+   * @internal
+   */
+  readonly measure?: (model: RenderModel) => number;
 }
 
 export interface BuiltModel {
@@ -349,8 +355,16 @@ export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
   return guardBudget(inputs, hwObjects, first);
 }
 
-const overBudget = (m: RenderModel): boolean =>
-  countLayerElements(m.layers) + EMIT_OVERHEAD > ELEMENT_BUDGET;
+/**
+ * Is the model over budget? The layer count is a lower bound of the final SVG, so a model well
+ * under it is accepted without measuring; otherwise `measure` (the real animate + emit count)
+ * decides, falling back to the layer count when the caller gave none.
+ */
+function overBudget(inputs: ModelInputs, m: RenderModel): boolean {
+  const layers = countLayerElements(m.layers);
+  if (layers <= fastAcceptLimit(inputs.scene)) return false;
+  return (inputs.measure ? inputs.measure(m) : layers) > ELEMENT_BUDGET;
+}
 const LOWER: Readonly<Record<DetailLod, DetailLod>> = { open: "near", near: "far", far: "far" };
 
 /**
@@ -365,12 +379,13 @@ function guardBudget(
   hwObjects: readonly SceneObject[],
   first: Settled,
 ): BuiltModel {
-  if (!overBudget(first.built.model)) return first.built;
+  if (!overBudget(inputs, first.built.model)) return first.built;
   const overrides = new Map(inputs.lodOverrides);
   const original = first.lods;
   const touched: string[] = []; // ids in the order the guard first lowered them
   let cur = first;
-  while (overBudget(cur.built.model)) {
+  let still = false; // every object is at far and the model is still over
+  while (overBudget(inputs, cur.built.model)) {
     const id = stepDownOrder(
       hwObjects.map((o) => ({
         id: o.id,
@@ -379,7 +394,10 @@ function guardBudget(
         lod: cur.lods.get(o.id) ?? "far",
       })),
     )[0];
-    if (id === undefined) break;
+    if (id === undefined) {
+      still = true;
+      break;
+    }
     overrides.set(id, LOWER[cur.lods.get(id) as DetailLod]);
     if (!touched.includes(id)) touched.push(id);
     cur = settle({ ...inputs, lodOverrides: overrides }, hwObjects);
@@ -388,13 +406,16 @@ function guardBudget(
     const was = original.get(id) as DetailLod;
     return { id, was, now: cur.lods.get(id) as DetailLod };
   });
+  // the guarded model is rebuilt by `withVariant` from the caller's inputs, not the guard's
+  registry.set(cur.built.model, inputs);
+  const list = steps.map((r) => `${r.id} ${r.was}\u2192${r.now}`).join(", ");
   const warning: Diagnostic = {
     severity: "warning",
     code: "budget/detail",
     path: "",
-    message: `Detail reduced to stay under ${ELEMENT_BUDGET} elements: ${steps
-      .map((r) => `${r.id} ${r.was}\u2192${r.now}`)
-      .join(", ")}.`,
+    message: still
+      ? `Detail reduced to far; still over ${ELEMENT_BUDGET} elements: ${list}.`
+      : `Detail reduced to stay under ${ELEMENT_BUDGET} elements: ${list}.`,
     params: { reduced: steps.map((r) => `${r.id}:${r.was}>${r.now}`).join(",") },
   };
   return { model: cur.built.model, diagnostics: [...cur.built.diagnostics, warning] };
