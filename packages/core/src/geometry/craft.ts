@@ -12,7 +12,13 @@ import { finHost, validFins } from "./fins.js";
 export interface CraftIssue {
   part: string;
   rule:
-    "outside-face" | "overlap" | "loose-line" | "bare-face" | "subject-count" | "outside-envelope";
+    | "outside-face"
+    | "overlap"
+    | "loose-line"
+    | "bare-face"
+    | "subject-count"
+    | "outside-envelope"
+    | "group-decor";
   detail: string;
 }
 
@@ -70,6 +76,9 @@ function hostOf(p: ScenePart): { box: Box3 | undefined; finned: boolean } {
     p.material !== undefined && p.primitive === "cube" && p.fins !== undefined && validFins(p.fins);
   return { box: finned && p.fins ? finHost(p.box, p.fins) : p.box, finned };
 }
+
+/** A top-level part with children draws nothing of its own (a child's own `children` are ignored). */
+const isGroup = (p: ScenePart): boolean => (p.children?.length ?? 0) > 0;
 
 function lintPart(p: ScenePart, lod: DetailLod, out: CraftIssue[]): void {
   const features = p.features ?? [];
@@ -173,8 +182,18 @@ export function craftLint(parts: readonly ScenePart[], lod: DetailLod): CraftIss
   // One level: a child's own `children` are ignored (contracts/scene.ts).
   const flat: ScenePart[] = [];
   for (const p of parts) {
-    lintPart(p, lod, out);
-    flat.push(p);
+    if (isGroup(p)) {
+      if (p.material !== undefined || (p.features?.length ?? 0) > 0 || p.fins !== undefined) {
+        out.push({
+          part: p.id,
+          rule: "group-decor",
+          detail: "a group draws only its children: it carries material, features or fins",
+        });
+      }
+    } else {
+      lintPart(p, lod, out);
+      flat.push(p);
+    }
     for (const c of p.children ?? []) {
       lintPart(c, lod, out);
       flat.push(c);
@@ -188,6 +207,7 @@ export function craftLint(parts: readonly ScenePart[], lod: DetailLod): CraftIss
     }
   }
 
+  // A group parent draws nothing, so it is no subject.
   const subjects = flat.filter((p) => p.material === "subject");
   const groups = [...new Set(subjects.map((p) => p.group ?? p.id))].sort();
   const bad = lod === "far" ? groups.length > 1 : groups.length !== 1;
