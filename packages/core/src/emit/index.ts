@@ -329,6 +329,7 @@ export const emit: EmitFn = (
   // Shared groups (`SHARED_DEF_TAG`): one `<g id>` per id, with the serialized content kept to
   // compare repeats against the first.
   const sharedDefs = new Map<string, { g: SvgElement; sig: string }>();
+  // `animation.attrs` overrides never reach elements inside defs; none exist, because id'd subtrees stay inline.
   const hoist: Mapper = (el) => {
     if (el.tag === SHARED_DEF_TAG) {
       const id = String(el.attrs?.id ?? "");

@@ -65,7 +65,10 @@ export interface ModelInputs {
   /** Schema 1.2.0: the spec and prepared images, for figure panels (the scene carries ids only). */
   readonly spec?: PlatformCosmoSpec;
   readonly images?: ImageAssetResolver;
-  /** Internal, for tests: draw every `shareKey` part inline (no shared defs). */
+  /**
+   * Internal, for tests: draw every `shareKey` part inline (no shared defs).
+   * @internal
+   */
   readonly inlineShared?: boolean;
 }
 

@@ -88,12 +88,14 @@ export interface ScenePart {
    * is the envelope and must contain every child (craft lint: `outside-envelope`); the whole
    * subtree is one depth item. One level only: a child's own `children` are ignored (by the
    * renderer and by craft lint).
+   * @experimental
    */
   readonly children?: readonly ScenePart[];
   /**
    * Parts with equal `shareKey` are identical up to translation, so the renderer draws one once
    * into a shared def and places it with `<use>`. A subtree with a LED (a `led` feature or
    * `tone: "led"`) or with any element `id` (non-hardware faces) is drawn inline instead.
+   * @experimental
    */
   readonly shareKey?: string;
 }
