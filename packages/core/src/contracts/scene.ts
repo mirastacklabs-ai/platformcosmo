@@ -76,8 +76,8 @@ export interface ScenePart {
   /** Face details, drawn in order on top of the part; only on a box-like part with `material`. */
   readonly features?: readonly FaceFeature[];
   /**
-   * Heat-sink fins, drawn as one depth item with the part. Only on a box-like part with
-   * `material`; otherwise ignored and the output is byte-identical to the part without `fins`.
+   * Heat-sink fins, drawn as one depth item with the part. Only on a `cube` part with
+   * `material` (as in assemblies' `box`); on a slab, a platform or any other part it is ignored and the output is byte-identical to the part without `fins`.
    */
   readonly fins?: FinSpec;
   /** Grouping key for craft-lint subject-count: parts sharing it count as one subject. */

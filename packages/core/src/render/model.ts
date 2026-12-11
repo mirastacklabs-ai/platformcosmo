@@ -494,7 +494,7 @@ export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
       // One part's own faces; hardware faces carry no ids, other faces do.
       const drawOwn = (part: ScenePart, proj: Projection): SvgNode[] => {
         const finned =
-          part.material && part.fins && validFins(part.fins) && BOX_LIKE.has(part.primitive)
+          part.material && part.fins && validFins(part.fins) && part.primitive === "cube"
             ? finPaths(part.box, part.fins, proj)
             : undefined;
         // Fins: bevel and features sit on the solid base (none when it is 0), under the fins.

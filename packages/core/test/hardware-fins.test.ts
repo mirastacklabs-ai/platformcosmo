@@ -124,6 +124,12 @@ describe("fins on scene parts", () => {
     expect(plain({ primitive: "cylinder", fins })).toBe(plain({ primitive: "cylinder" }));
   });
 
+  test("fins apply to a cube only: a slab or platform renders as without them", () => {
+    for (const primitive of ["slab", "platform"] as const) {
+      expect(render(part({ primitive, fins }))).toBe(render(part({ primitive })));
+    }
+  });
+
   test("an invalid spec renders as a plain hardware box", () => {
     expect(render(part({ fins: { ...fins, count: 0 } }))).toBe(render(part({})));
   });
