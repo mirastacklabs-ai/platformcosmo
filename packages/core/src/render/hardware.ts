@@ -1,0 +1,51 @@
+import type {
+  Box3,
+  FaceFeature,
+  HardwareMaterial,
+  Projection,
+  SvgNode,
+} from "../contracts/index.js";
+import { h } from "../emit/xml.js";
+import type { FourTone } from "../geometry/index.js";
+import { bevelPath, featurePaths } from "../geometry/index.js";
+
+/**
+ * Class of a hardware face: the material's tone. Scene-part hardware faces carry no face `id`
+ * (Task 7 brief); assembly hardware faces keep theirs, because assembly faces are addressed by id.
+ */
+export function hardwareFaceClass(P: string, material: HardwareMaterial, tone: FourTone): string {
+  return `${P}-hface ${P}-h-${material}-${tone}`;
+}
+
+/**
+ * What a hardware box draws after its faces: the bevel band, then the feature paths in order.
+ * Consecutive paths with the same role, line flag and fade merge into one element.
+ */
+export function hardwareDecor(
+  box: Box3,
+  bevel: number | undefined,
+  features: readonly FaceFeature[] | undefined,
+  projection: Projection,
+  P: string,
+  ledClass: string,
+): SvgNode[] {
+  const out: SvgNode[] = [];
+  if (bevel !== undefined && bevel > 0) {
+    out.push(h("path", { class: `${P}-hf-bevel`, d: bevelPath(box, bevel, projection) }));
+  }
+  const runs: { cls: string; d: string[] }[] = [];
+  let last = "";
+  for (const f of features ?? []) {
+    for (const fp of featurePaths(box, f, projection)) {
+      const key = `${fp.role}|${fp.line}|${fp.fade === true}`;
+      const cls = [`${P}-${fp.line ? "hl" : "hf"}-${fp.role}`];
+      if (fp.fade) cls.push(`${P}-hl-fade`);
+      if (fp.role === "led" && !fp.line) cls.push(ledClass);
+      if (key === last) runs[runs.length - 1]!.d.push(fp.d);
+      else runs.push({ cls: cls.join(" "), d: [fp.d] });
+      last = key;
+    }
+  }
+  for (const r of runs) out.push(h("path", { class: r.cls, d: r.d.join(" ") }));
+  return out;
+}

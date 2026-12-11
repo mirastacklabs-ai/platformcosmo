@@ -1,4 +1,5 @@
-import type { ThemeTokens } from "../contracts/index.js";
+import type { FeatureRole, ThemeTokens } from "../contracts/index.js";
+import type { FourTone } from "../geometry/faces.js";
 
 /**
  * Theme tokens to CSS (contracts/theme.ts naming rule): `--pc-` + token path joined by `-`,
@@ -86,7 +87,7 @@ export function dropHardwareVars(vars: ReadonlyMap<string, string>): Map<string,
  * values (raster target). An unknown variable uses its fallback, or throws without one.
  */
 export function inlineVars(css: string, vars: ReadonlyMap<string, string>): string {
-  const re = /var\(\s*(--pc-[A-Za-z0-9-]+)\s*(?:,\s*([^()]*?)\s*)?\)/g;
+  const re = /var\(\s*(--pc-[A-Za-z0-9-]+)\s*(?:,\s*((?:[^()]|\([^()]*\))*?)\s*)?\)/g;
   let out = css;
   // Repeat so a variable nested in a fallback is resolved too.
   for (let i = 0; i < 4; i++) {
@@ -127,6 +128,43 @@ export function stripAtRules(css: string, names: readonly string[]): string {
   return out;
 }
 
+/** `var(--pc-hardware-<name>, var(--pc-<fallback>))`: custom themes without `hardware` still draw. */
+const hwVar = (name: string, fallback: string): string =>
+  `var(--pc-hardware-${name},var(--pc-${fallback}))`;
+
+/** Face tone: hardware token name and parts fallback. */
+const HW_FACE = {
+  chassis: {
+    top: ["chassis-top", "parts-metal-top"],
+    lit: ["chassis-lit", "parts-metal-left"],
+    shade: ["chassis-shade", "parts-metal-right"],
+    deep: ["chassis-deep", "parts-base-right"],
+  },
+  subject: {
+    top: ["subject-top", "parts-accent-top"],
+    lit: ["subject-front", "parts-accent-left"],
+    shade: ["subject-side", "parts-accent-right"],
+    deep: ["subject-deep", "parts-accent-right"],
+  },
+} as const;
+
+/** Feature role: hardware token name and parts fallback (fill of `hf-`, stroke of `hl-`). */
+const HW_FILL: Record<FeatureRole, readonly [string, string]> = {
+  deep: ["chassis-deep", "parts-base-right"],
+  bevel: ["chassis-bevel", "parts-metal-top"],
+  slot: ["slot", "parts-base-left"],
+  hole: ["hole", "parts-base-right"],
+  screw: ["screw", "parts-metal-left"],
+  rule: ["rule", "parts-metal-stroke"],
+  ink: ["chassis-ink", "parts-metal-stroke"],
+  subject: ["subject-front", "parts-accent-left"],
+  // Unreachable for `hf-led` (matched earlier in ruleFor): the `led` role follows the object
+  // state colours (`--pc-dc-led-*`, D14), not `hardware.ledOn`. Kept so every role has an entry.
+  led: ["ledOn", "dc-led-ok"],
+  "led-on": ["ledOn", "dc-led-ok"],
+  "led-off": ["ledOff", "parts-base-right"],
+};
+
 /**
  * CSS rule for one A-owned class token (suffix after `${prefix}-`), or undefined when the token
  * is not one of ours. Tokens: `face`, `overlay`, `k-<category>-<face>`, `p-<tone>-<face>`,
@@ -143,6 +181,21 @@ export function ruleFor(token: string): string | undefined {
     return `fill:${v(`categories-${m[1]}-${m[2]}`)};stroke:${v(`categories-${m[1]}-stroke`)}`;
   if ((m = /^p-([a-z]+)-(top|left|right)$/.exec(token)))
     return `fill:${v(`parts-${m[1]}-${m[2]}`)};stroke:${v(`parts-${m[1]}-stroke`)}`;
+  if (token === "hface") return "stroke-width:0.5;stroke-linejoin:round";
+  if ((m = /^h-(chassis|subject)-(top|lit|shade|deep)$/.exec(token))) {
+    const [hwName, fb] = HW_FACE[m[1] as "chassis" | "subject"][m[2] as FourTone];
+    return `fill:${hwVar(hwName, fb)};stroke:${hwVar("chassis-ink", "parts-metal-stroke")}`;
+  }
+  if (token === "hf-led") return `fill:${v("dc-led-ok")};stroke:none`;
+  if ((m = /^hf-([a-z-]+)$/.exec(token)) && Object.hasOwn(HW_FILL, m[1] ?? "")) {
+    const [hwName, fb] = HW_FILL[m[1] as FeatureRole];
+    return `fill:${hwVar(hwName, fb)};stroke:none`;
+  }
+  if ((m = /^hl-([a-z-]+)$/.exec(token)) && Object.hasOwn(HW_FILL, m[1] ?? "")) {
+    const [hwName, fb] = HW_FILL[m[1] as FeatureRole];
+    return `fill:none;stroke:${hwVar(hwName, fb)};stroke-width:0.6;stroke-linecap:round`;
+  }
+  if (token === "hl-fade") return "stroke-opacity:0.35";
   if ((m = /^grp-(zone|vpc|cluster|platform)$/.exec(token)))
     return `fill:${v(`groups-${m[1]}-fill`)};stroke:${v(`groups-${m[1]}-stroke`)};opacity:${v(`groups-${m[1]}-opacity`)}`;
   if (token === "grp-cold-aisle") return `fill:${v("dc-coldAisle")};stroke:none`;

@@ -38,6 +38,7 @@ import type {
   SpecStoryboard,
 } from "../schema/types.gen.js";
 import type { Diagnostic } from "./diagnostics.js";
+import type { FaceFeature, HardwareMaterial } from "./hardware.js";
 import type { Box3, FaceName, Projection, Rect, Vec2, Vec3 } from "./geometry.js";
 import type { SanitizedSvg } from "./icons.js";
 import type { PartTone } from "./scene.js";
@@ -118,6 +119,17 @@ export interface PartPrimitive {
   readonly tone: PartTone;
   /** Resolved spec color (hex or `palette:<name>`); overrides `tone` fills. */
   readonly color?: SpecColor;
+  /**
+   * Hardware material: the primitive is drawn with four material tones instead of `tone`
+   * (`color` is ignored). Applies to `box`, `plate`, `card` and `wedge`; a wedge takes each
+   * face's tone from its normal. Ignored on other kinds. With both `tone: "led"` and `material`,
+   * the material wins and its faces get no LED class; draw an LED as a `led` feature instead.
+   */
+  readonly material?: HardwareMaterial;
+  /** Edge bevel in tiles. Drawn only on a `box`, `plate` or `card` with `material`; ignored elsewhere. */
+  readonly bevel?: number;
+  /** Face details drawn in order on top. Only on a `box`, `plate` or `card` with `material`; ignored elsewhere. */
+  readonly features?: readonly FaceFeature[];
 }
 
 /** Where an image goes on a leaf (spec `image`). */

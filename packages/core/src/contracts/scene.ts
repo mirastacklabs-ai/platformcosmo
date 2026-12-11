@@ -19,6 +19,7 @@ import type { SpecFlowKind, SpecNodeType, SpecState } from "../schema/types.gen.
 import type { SceneAssemblies } from "./assembly.js";
 import type { Diagnostic } from "./diagnostics.js";
 import type { Box3, PrimitiveKind, Vec3 } from "./geometry.js";
+import type { FaceFeature, HardwareMaterial } from "./hardware.js";
 
 /** Theme palette bucket for a node (PLAN §8 semantic type families, plus DC). */
 export type NodeCategory =
@@ -59,6 +60,20 @@ export interface ScenePart {
   readonly tone: PartTone;
   readonly state?: ObjectState;
   readonly label?: string;
+  /**
+   * Hardware material: the part is drawn with four material tones instead of `tone`.
+   * Only box-like primitives (`cube`, `slab`, `platform`) take it; on any other primitive
+   * `material`, `bevel` and `features` are ignored and the part renders with `tone`.
+   * With both `tone: "led"` and `material`, the material wins and its faces get no LED class;
+   * draw an LED as a `led` feature instead.
+   */
+  readonly material?: HardwareMaterial;
+  /** Edge bevel in tiles; drawn only on a box-like part with `material`. */
+  readonly bevel?: number;
+  /** Face details, drawn in order on top of the part; only on a box-like part with `material`. */
+  readonly features?: readonly FaceFeature[];
+  /** Grouping key for craft-lint subject-count: parts sharing it count as one subject. */
+  readonly group?: string;
 }
 
 /** A drawable solid: a spec node, a DC rack/equipment, or a DC slot device. */

@@ -60,6 +60,8 @@ export type Half = "back" | "front";
 /** A projected part face. `half` is set for faces of a split primitive's depth items. */
 export interface PartFace extends ProjectedFace {
   readonly half?: Half;
+  /** Outward normal; set on wedge faces only (they are not box faces, so the name is not enough). */
+  readonly normal?: Vec3;
 }
 
 /** Kinds that are circular along an axis. */
@@ -179,7 +181,7 @@ function wedgeFaces(prim: PartPrimitive, projection: Projection): PartFace[] {
   const consider = (name: ProjectedFace["face"] | undefined, n: Vec3, pts: Vec3[]): void => {
     if (dot(n, d) <= EPS) return;
     const f = makeFace(name ?? faceOf(n), pts, projection);
-    if (f) out.push(f);
+    if (f) out.push({ ...f, normal: n });
   };
   const neg = (a: Vec3): Vec3 => ({ x: -a.x, y: -a.y, z: -a.z });
   // High wall (u = 0), outward normal -u.

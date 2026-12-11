@@ -3,10 +3,12 @@ import type {
   Diagnostic,
   EdgePath,
   FontMode,
+  HardwareMaterial,
   IconResolver,
   ImageAssetResolver,
   Layer,
   ObjectAnchor,
+  PrimitiveKind,
   Rect,
   RenderModel,
   SceneEdge,
@@ -22,12 +24,14 @@ import type { PlatformCosmoSpec } from "../schema/types.gen.js";
 import { levelOf } from "../scene/assembly/levels.js";
 import { buildAssemblyRender, type StaticItem } from "./assembly/index.js";
 import { buildBoards } from "./boards/index.js";
+import { hardwareDecor, hardwareFaceClass } from "./hardware.js";
 import { createIds, iconDef } from "../emit/index.js";
 import { zoomFor } from "../anim/timeline.js";
 import { h } from "../emit/xml.js";
 import {
   boundsOfPoints,
   createProjection,
+  faceToneOf,
   faceToPath,
   fmt,
   primitiveFaces,
@@ -65,6 +69,9 @@ export interface BuiltModel {
 
 const MARGIN_FOCUS = 12;
 /** DC floor objects drawn flat with the ground, before edges. */
+/** Primitives with the left/right/top box faces that hardware tones, bevels and features need. */
+const BOX_LIKE: ReadonlySet<PrimitiveKind> = new Set(["cube", "slab", "platform"]);
+
 const FLOOR_TYPES: ReadonlySet<string> = new Set(["floor-grid", "perforated-tiles"]);
 const CABLE_PREFIX = "\u0001cable:";
 const METRIC_H = 38;
@@ -450,13 +457,35 @@ export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
     const faceNodes: SvgNode[] = [];
     if (o.parts && o.parts.length > 0) {
       for (const part of o.parts) {
-        const kids = primitiveFaces(part.primitive, part.box, projection).map((f) =>
-          h("path", {
-            id: ids.face(o.id, f.face, part.id),
-            class: `${P}-face ${P}-p-${part.tone}-${f.face}${part.tone === "led" ? ` ${ids.ledClass()}` : ""}`,
-            d: faceToPath(f),
-          }),
-        );
+        const kids: SvgNode[] =
+          part.material && BOX_LIKE.has(part.primitive)
+            ? [
+                ...primitiveFaces(part.primitive, part.box, projection).map((f) =>
+                  h("path", {
+                    class: hardwareFaceClass(
+                      P,
+                      part.material as HardwareMaterial,
+                      faceToneOf(f.face),
+                    ),
+                    d: faceToPath(f),
+                  }),
+                ),
+                ...hardwareDecor(
+                  part.box,
+                  part.bevel,
+                  part.features,
+                  projection,
+                  P,
+                  ids.ledClass(),
+                ),
+              ]
+            : primitiveFaces(part.primitive, part.box, projection).map((f) =>
+                h("path", {
+                  id: ids.face(o.id, f.face, part.id),
+                  class: `${P}-face ${P}-p-${part.tone}-${f.face}${part.tone === "led" ? ` ${ids.ledClass()}` : ""}`,
+                  d: faceToPath(f),
+                }),
+              );
         faceNodes.push(
           part.state && part.state !== o.state
             ? h("g", { class: ids.stateClass(part.state) }, ...kids)

@@ -1,0 +1,148 @@
+import { describe, expect, test } from "vitest";
+import { BARE_FACE_MAX_TILES2, craftLint } from "../src/internal.js";
+import type { FaceFeature, ScenePart } from "../src/contracts/index.js";
+
+const box = { origin: { x: 0, y: 0, z: 0 }, size: { x: 2, y: 1, z: 0.75 } };
+
+function feat(f: Partial<FaceFeature> & { rect: FaceFeature["rect"] }): FaceFeature {
+  return { face: "left", kind: "inset", role: "deep", ...f } as FaceFeature;
+}
+
+function part(id: string, features: FaceFeature[], extra: Partial<ScenePart> = {}): ScenePart {
+  return {
+    id,
+    primitive: "box",
+    box,
+    tone: "neutral",
+    material: "chassis",
+    features,
+    ...extra,
+  } as ScenePart;
+}
+
+/** Features on all three faces so no face is bare. */
+const cover = (rect = { u: 0.2, v: 0.2, w: 0.4, h: 0.2 }): FaceFeature[] => [
+  feat({ face: "left", rect }),
+  feat({ face: "right", rect: { u: 0.2, v: 0.2, w: 0.3, h: 0.2 } }),
+  feat({ face: "top", rect: { u: 0.2, v: 0.2, w: 0.3, h: 0.2 } }),
+];
+
+const rules = (parts: ScenePart[], lod: "far" | "near" | "open" = "near") =>
+  craftLint(parts, lod).map((i) => i.rule);
+
+describe("craftLint", () => {
+  test("a clean model gives no issues", () => {
+    expect(craftLint([part("a", cover(), { group: "g", material: "subject" })], "near")).toEqual(
+      [],
+    );
+  });
+
+  test("outside-face", () => {
+    const f = [...cover(), feat({ rect: { u: 1.8, v: 0.5, w: 0.4, h: 0.1 } })];
+    expect(rules([part("a", f, { material: "subject", group: "g" })])).toEqual(["outside-face"]);
+  });
+
+  test("overlap, and nest inside is allowed", () => {
+    const outer = feat({ rect: { u: 0.6, v: 0.1, w: 0.8, h: 0.5 } });
+    const inner = feat({ kind: "bay", rect: { u: 0.7, v: 0.2, w: 0.3, h: 0.2 }, nest: true });
+    const over = feat({ rect: { u: 1.2, v: 0.3, w: 0.5, h: 0.2 } });
+    const subj = { material: "subject", group: "g" } as const;
+    expect(rules([part("a", [...cover(), outer, inner], subj)])).toEqual([]);
+    expect(rules([part("a", [...cover(), outer, over], subj)])).toEqual(["overlap"]);
+    const noNest = feat({ kind: "bay", rect: { u: 0.7, v: 0.2, w: 0.3, h: 0.2 } });
+    expect(rules([part("a", [...cover(), outer, noNest], subj)])).toEqual(["overlap"]);
+  });
+
+  test("loose-line: seam endpoints and ticks", () => {
+    const subj = { material: "subject", group: "g" } as const;
+    const loose = feat({ kind: "seam", along: "u", rect: { u: 0.3, v: 0.6, w: 0.5, h: 0 } });
+    expect(rules([part("a", [...cover(), loose], subj)])).toEqual(["loose-line", "loose-line"]);
+    const faded = feat({
+      kind: "seam",
+      along: "u",
+      fadeEnd: true,
+      rect: { u: 0, v: 0.6, w: 0.5, h: 0 },
+    });
+    expect(rules([part("a", [...cover(), faded], subj)])).toEqual([]);
+    const edge = feat({ kind: "seam", along: "u", rect: { u: 0, v: 0.6, w: 2, h: 0 } });
+    expect(rules([part("a", [...cover(), edge], subj)])).toEqual([]);
+    const ticks = feat({
+      kind: "ticks",
+      minor: 0.25,
+      majorEvery: 2,
+      rect: { u: 1, v: 0.3, w: 0.5, h: 0.2 },
+    });
+    expect(rules([part("a", [...cover(), ticks], subj)])).toEqual(["loose-line"]);
+    const topEdge = { ...ticks, rect: { u: 1, v: 0.55, w: 0.5, h: 0.2 } } as FaceFeature;
+    expect(rules([part("a", [...cover(), topEdge], subj)])).toEqual([]);
+  });
+
+  test("loose-line: touching another feature is enough", () => {
+    const subj = { material: "subject", group: "g" } as const;
+    const block = feat({ rect: { u: 1, v: 0.5, w: 0.3, h: 0.2 } });
+    const seam = feat({ kind: "seam", along: "u", rect: { u: 1.3, v: 0.6, w: 0.5, h: 0 } });
+    // Start abuts the block; only the far end is loose.
+    expect(rules([part("a", [...cover(), block, seam], subj)])).toEqual(["loose-line"]);
+    const ticks = feat({
+      kind: "ticks",
+      minor: 0.25,
+      majorEvery: 2,
+      rect: { u: 1, v: 0.1, w: 0.3, h: 0.2 },
+    });
+    const above = feat({ rect: { u: 1, v: 0.3, w: 0.3, h: 0.2 } });
+    expect(rules([part("a", [...cover(), above, ticks], subj)])).toEqual([]);
+  });
+
+  test("loose-line: seam along v", () => {
+    const subj = { material: "subject", group: "g" } as const;
+    const loose = feat({ kind: "seam", along: "v", rect: { u: 1, v: 0.1, w: 0, h: 0.4 } });
+    expect(rules([part("a", [...cover(), loose], subj)])).toEqual(["loose-line", "loose-line"]);
+    const full = feat({ kind: "seam", along: "v", rect: { u: 1, v: 0, w: 0, h: 0.75 } });
+    expect(rules([part("a", [...cover(), full], subj)])).toEqual([]);
+  });
+
+  test("nest must be on the later feature and fully inside the earlier", () => {
+    const subj = { material: "subject", group: "g" } as const;
+    const outer = feat({ rect: { u: 0.6, v: 0.1, w: 0.8, h: 0.5 } });
+    const straddle = feat({
+      kind: "bay",
+      rect: { u: 1.2, v: 0.2, w: 0.4, h: 0.2 },
+      nest: true,
+    });
+    expect(rules([part("a", [...cover(), outer, straddle], subj)])).toEqual(["overlap"]);
+    const inner = feat({ kind: "bay", rect: { u: 0.7, v: 0.2, w: 0.3, h: 0.2 } });
+    const nestedOuter = feat({ rect: { u: 0.6, v: 0.1, w: 0.8, h: 0.5 }, nest: true });
+    expect(rules([part("a", [...cover(), inner, nestedOuter], subj)])).toEqual(["overlap"]);
+  });
+
+  test("bare-face at near only", () => {
+    const subj = { material: "subject", group: "g" } as const;
+    const bare = part("a", [], subj);
+    expect(BARE_FACE_MAX_TILES2).toBe(0.12);
+    expect(rules([bare], "far")).toEqual([]);
+    expect(rules([bare], "near")).toEqual(["bare-face", "bare-face", "bare-face"]);
+  });
+
+  test("subject-count", () => {
+    const a = part("a", cover(), { material: "subject", group: "g1" });
+    const b = part("b", cover(), { material: "subject", group: "g2" });
+    expect(rules([a, b], "near")).toEqual(["subject-count"]);
+    expect(rules([a, b], "far")).toEqual(["subject-count"]);
+    expect(rules([a], "far")).toEqual([]);
+    expect(rules([part("c", cover())], "near")).toEqual(["subject-count"]);
+    expect(rules([part("c", cover())], "far")).toEqual([]);
+  });
+
+  test("issues are sorted by part, then rule", () => {
+    const out = craftLint([part("b", []), part("a", [])], "near");
+    expect(out.map((i) => `${i.part}:${i.rule}`)).toEqual([
+      "(model):subject-count",
+      "a:bare-face",
+      "a:bare-face",
+      "a:bare-face",
+      "b:bare-face",
+      "b:bare-face",
+      "b:bare-face",
+    ]);
+  });
+});
