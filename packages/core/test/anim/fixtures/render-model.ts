@@ -144,6 +144,7 @@ export function makeIds(prefix: string): IdScheme {
     edgePath: (id) => `${prefix}-ep-${enc(id)}`,
     flow: (id) => `${prefix}-fl-${enc(id)}`,
     icon: (ref) => `${prefix}-i-${ref.replace(":", "-")}`,
+    shared: (key, hash) => `${prefix}-u-${enc(key)}-${hash}`,
     caption: () => `${prefix}-cap`,
     legend: () => `${prefix}-legend`,
     captionStep: (n) => `${prefix}-cap-${n}`,

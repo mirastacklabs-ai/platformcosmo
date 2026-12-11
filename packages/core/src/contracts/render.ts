@@ -268,6 +268,8 @@ export interface IdScheme {
   flow(id: string): string;
   /** `<symbol>` of an icon, by canonical ref. */
   icon(ref: string): string;
+  /** Shared `<defs>` group of one repeated sub-assembly: `key` names it, `hash` fingerprints its content. */
+  shared(key: string, hash: string): string;
   caption(): string;
   /** Legend group; pinned against camera zoom like caption/metrics. */
   legend(): string;

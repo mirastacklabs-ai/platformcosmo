@@ -52,6 +52,14 @@ export const ICON_DEF_TAG = "pc-icon-def";
  */
 export const IMAGE_DEF_TAG = "pc-image-def";
 
+/**
+ * Placeholder `{ tag, attrs: { id }, children }` the model puts in any layer for a sub-assembly
+ * drawn more than once. Emit hoists it, once per id, into `<defs>` as `<g id>` and renders
+ * nothing where it sat; `<use href="#id">` elements draw it. Same id with different content
+ * throws (an internal invariant of the model).
+ */
+export const SHARED_DEF_TAG = "pc-shared-def";
+
 /** The only `data:` href the emitter writes (§11.3); anything else is refused. */
 export const DATA_HREF_RE = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/;
 
@@ -318,7 +326,22 @@ export const emit: EmitFn = (
   const boardAssets = boardsOf(model)?.assets;
   // Assembly decals and billboards (A1-3) carry their assets on the assembly model.
   const asmAssets = model.assembly?.assets;
+  // Shared groups (`SHARED_DEF_TAG`): one `<g id>` per id, with the serialized content kept to
+  // compare repeats against the first.
+  const sharedDefs = new Map<string, { g: SvgElement; sig: string }>();
   const hoist: Mapper = (el) => {
+    if (el.tag === SHARED_DEF_TAG) {
+      const id = String(el.attrs?.id ?? "");
+      const g = h("g", { id }, ...(el.children ?? []));
+      refuseDataUris(g);
+      const sig = serialize(g);
+      const prior = sharedDefs.get(id);
+      // Content here cannot react to ancestor state classes (`.s-down .led`): the `<use>` clones
+      // are not descendants of the state group, so state LEDs stay out of shared defs.
+      if (prior === undefined) sharedDefs.set(id, { g, sig });
+      else if (prior.sig !== sig) throw new Error(`shared def ${id} differs`);
+      return null;
+    }
     if (el.tag === IMAGE_DEF_TAG) {
       const hash = String(el.attrs?.hash ?? "");
       const asset = boardAssets?.get(hash) ?? asmAssets?.get(hash);
@@ -413,6 +436,10 @@ export const emit: EmitFn = (
       nodes.map(finish).filter((n): n is SvgNode => n !== null),
     );
   }
+  const sharedDone = [...sharedDefs.keys()]
+    .sort()
+    .map((id) => finish((sharedDefs.get(id) as { g: SvgElement }).g))
+    .filter((n): n is SvgNode => n !== null);
   const defsExtra = animDefs.map(finish).filter((n): n is SvgNode => n !== null);
 
   // D31: particles of DC flows (`dc_f_*`) are drawn after the objects layer so floors and
@@ -468,6 +495,7 @@ export const emit: EmitFn = (
       }
     });
   for (const nodes of layers.values()) nodes.forEach(scan);
+  sharedDone.forEach(scan);
   defsExtra.forEach(scan);
 
   // 4. CSS.
@@ -546,6 +574,7 @@ export const emit: EmitFn = (
     const p = model.edgePaths[e.id];
     if (e.hidden && p) defs.push(h("path", { id: ids.edgePath(e.id), d: p.d }));
   }
+  defs.push(...sharedDone);
   defs.push(...defsExtra);
 
   const title = model.scene.meta.title ?? "PlatformCosmo diagram";
@@ -597,6 +626,7 @@ export const emit: EmitFn = (
         }
       });
     for (const nodes of layers.values()) nodes.forEach(left);
+    sharedDone.forEach(left);
     defsExtra.forEach(left);
   }
   return serialize(root);
