@@ -18,6 +18,8 @@ const TYPICAL_MAX = 150 * KB; // PLAN section 6: typical diagram under 150 KB
 const DC_MAX = 300 * KB; // PLAN section 6 note: dc-hall is accepted at about 260 KB
 const TIME_CEILING_MS = 2000; // PLAN says 500 ms; the test ceiling is generous on purpose
 const ELEMENT_LIMIT = 5000; // PLAN section 6 hard limit
+/** Bytes of the committed dc-hall.svg before the slot devices drew the hardware models (task 18). */
+const DC_HALL_BASELINE = 263_840;
 
 const LAUNCH = [
   "load-balancing",
@@ -86,6 +88,10 @@ describe("size budgets (PLAN section 6)", () => {
     const { svg, ms } = await build("dc-hall");
     expect(svg.byteLength, `dc-hall is ${(svg.byteLength / KB).toFixed(1)} KB`).toBeLessThan(
       DC_MAX,
+    );
+    // the hardware models must not grow the hall: at most 5% over what it was without them
+    expect(svg.byteLength, `dc-hall is ${svg.byteLength} B`).toBeLessThanOrEqual(
+      DC_HALL_BASELINE * 1.05,
     );
     expect((svg.toString("utf8").match(/<[a-zA-Z]/g) ?? []).length).toBeLessThan(ELEMENT_LIMIT);
     expect(ms, `dc-hall took ${ms.toFixed(0)} ms`).toBeLessThan(TIME_CEILING_MS * 4);

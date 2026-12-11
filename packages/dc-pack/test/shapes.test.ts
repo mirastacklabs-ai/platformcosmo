@@ -52,7 +52,7 @@ describe("dc: part shapes", () => {
 
       it("builds solid geometry in its own frame, at its default size", () => {
         expect(g.solid).toBe(true);
-        expect(g.primitives.length).toBeGreaterThan(2);
+        expect(g.primitives.length).toBeGreaterThan(0);
         const ids = g.primitives.map((p) => p.id);
         expect(new Set(ids).size).toBe(ids.length);
         for (const id of ids) expect(id).toMatch(/^[a-z0-9_.-]+$/);
@@ -77,10 +77,12 @@ describe("dc: part shapes", () => {
   it("the front is at +y (details sit at the maximum y)", () => {
     for (const def of shapes.filter((s) => s.id.startsWith("server"))) {
       const g = def.build({}, ctx(def));
-      const front = g.primitives.find((p) => p.id === "front")!;
-      expect(front.box.origin.y + front.box.size.y).toBeCloseTo(g.bounds.size.y, 3);
-      const rear = g.primitives.find((p) => p.id === "rear")!;
-      expect(rear.box.origin.y).toBeCloseTo(0, 6);
+      // a server is the far model: one chassis spanning the depth, its front at +y
+      const chassis = g.primitives.find((p) => p.id === "chassis")!;
+      expect(chassis.box.origin.y + chassis.box.size.y).toBeCloseTo(g.bounds.size.y, 3);
+      expect(chassis.box.origin.y).toBeCloseTo(0, 6);
+      // a face feature (the status LED) sits on the front
+      expect(chassis.features?.some((f) => f.kind === "led")).toBe(true);
     }
   });
 
@@ -152,7 +154,7 @@ describe("dc: part shapes", () => {
     const srv = a.root.children.find((c) => c.id === "srv")!;
     expect(srv.type).toBe("server-2u");
     expect(srv.role).toBe("body");
-    expect(srv.geometry!.primitives.length).toBeGreaterThan(5);
+    expect(srv.geometry!.primitives.map((p) => p.id)).toEqual(["chassis"]);
     expect(srv.local.size.x).toBeCloseTo(540, 2);
     expect(srv.local.size.y).toBeCloseTo(780, 2);
     const tor = a.root.children.find((c) => c.id === "tor")!;

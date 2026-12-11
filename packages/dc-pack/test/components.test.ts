@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { DcBuildContext, DcComponentDef } from "@platformcosmo/core";
 import schema from "../../../schema/v1.json" with { type: "json" };
-import { dcPack } from "../src/index.js";
+import { bareRegistry } from "../src/registry.js";
 import { rackHeightMm } from "../src/components/rack.js";
 import { MM_PER_TILE, U_MM } from "../src/units.js";
 
-const reg = dcPack.registry;
+// the components' own drawings (bounds, ports, 1.1 parts); the hardware models are in hardware-dc.test.ts
+const reg = bareRegistry;
 const ctx: DcBuildContext = { id: "x", state: "healthy" };
 const EPS = 1e-3;
 

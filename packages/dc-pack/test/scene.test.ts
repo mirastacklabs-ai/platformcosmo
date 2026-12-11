@@ -1137,14 +1137,13 @@ describe("round 2 follow-ups", () => {
 
 describe("round 3 legibility", () => {
   const f = build(hall());
-  const tone = (id: string): string | undefined =>
-    f.objects.find((o) => o.id === id)!.parts!.find((p) => p.id === "chassis")?.tone;
+  const hw = (id: string) => f.objects.find((o) => o.id === id)!.hardware?.type;
 
-  it("device categories have distinct chassis tones (servers, GPU, network, storage)", () => {
-    expect(tone("a1/s3")).toBe("accent"); // server
-    expect(tone("a1/tor")).toBe("muted"); // network
-    expect(tone("a2/u5")).toBe("glass"); // storage flash
-    expect(tone("b1/u10")).toBe("base"); // GPU node
+  it("every device draws its own type's model (servers, GPU, network, storage)", () => {
+    expect(hw("a1/s3")).toBe("server-1u"); // server
+    expect(hw("a1/tor")).toBe("switch-tor"); // network
+    expect(hw("a2/u5")).toBe("storage-flash"); // storage flash
+    expect(hw("b1/u10")).toBe("gpu-node"); // GPU node
   });
 
   it("devices fill the rack between the posts", () => {

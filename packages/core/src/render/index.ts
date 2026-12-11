@@ -354,10 +354,12 @@ export function createRender(deps: RenderDeps): RenderFn {
         prefix,
         ...(options.dc?.hardware ? { hardware: options.dc.hardware } : {}),
         ...(options.icons ? { icons: options.icons } : {}),
+        // DC hardware picks hall or rack thresholds from the spec (rows or aisles make a hall)
         ...(parsed.figures !== undefined ||
         parsed.storyboards !== undefined ||
         parsed.assemblies !== undefined ||
-        scene.assemblies !== undefined
+        scene.assemblies !== undefined ||
+        scene.objects.some((o) => o.source === "dc" && o.hardware !== undefined)
           ? { spec: parsed, ...(options.images ? { images: options.images } : {}) }
           : {}),
       });

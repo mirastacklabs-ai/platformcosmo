@@ -35,7 +35,7 @@ import { U_MM } from "./units.js";
 
 /** Oversize above which a slot template warns (assemblies 8.5; the template is shrunk either way). */
 const SIZE_TOLERANCE = 0.1;
-import { partKind, tileToMm, unitMm } from "./shapes.js";
+import { decorOf, flattenParts, partKind, tileToMm, unitMm, unprefixParts } from "./shapes.js";
 import { AssemblyPrograms, rackTargeted, reassignSplit } from "@platformcosmo/core/internal";
 import type {
   AssemblyFrame,
@@ -135,6 +135,22 @@ export function settleFronts(parts: readonly ScenePart[]): ScenePart[] {
   });
 }
 
+/**
+ * A slot device's parts as assembly leaves. A hardware model is already flush (no embedded
+ * details to trim), its groups become leaves and its ids drop the `<type>.` prefix, so the
+ * chassis is `chassis` as before; the 1.1 drawing's parts are settled at the front as always.
+ */
+function devParts(type: string, parts: readonly ScenePart[]): ScenePart[] {
+  if (!parts.some((q) => q.material !== undefined || q.children !== undefined)) {
+    return settleFronts(depthSort(parts));
+  }
+  return flattenParts(unprefixParts(type, depthSort(parts)));
+}
+
+/** The part a slot template sits inside: the `chassis`, or the main `body` of a model that has none. */
+const chassisOf = (parts: readonly ScenePart[]): ScenePart | undefined =>
+  parts.find((p) => p.id === "chassis") ?? parts.find((p) => p.id === "body");
+
 /** Component-local scene part (tiles) as a box in mm, offset by (dx, dy, dz) mm. */
 const partBox = (p: ScenePart, dx: number, dy: number, dz: number): Box3 =>
   box(
@@ -156,7 +172,15 @@ const origin3: Vec3 = { x: 0, y: 0, z: 0 };
 function boxGeometry(size: Vec3, p: ScenePart): PartGeometry {
   const b: Box3 = { origin: origin3, size };
   return {
-    primitives: [{ id: "main", kind: partKind(p.primitive), box: b, tone: p.tone }],
+    primitives: [
+      {
+        id: "main",
+        kind: partKind(p.primitive),
+        box: b,
+        tone: p.tone,
+        ...decorOf(p, partKind(p.primitive)),
+      },
+    ],
     bounds: b,
     depthBox: b,
     solid: true,
@@ -171,6 +195,7 @@ function trayGeometry(size: Vec3, p: ScenePart): PartGeometry {
     kind: "box",
     box: b,
     tone: p.tone,
+    ...(p.material === undefined ? {} : { material: p.material }),
   });
   const inner = size.x - 2 * w;
   const whole: Box3 = { origin: origin3, size };
@@ -820,7 +845,7 @@ export function buildRackAssembly(
     const dy = RACK_DEPTH_MM - RACK_FRONT_INSET_MM - tileToMm(dev.bounds.size.y);
     const dz = RACK_BASE_MM + (s.at - 1) * U_MM;
     const sp = `${rackId}/${s.id}`;
-    const parts = settleFronts(depthSort(dev.parts));
+    const parts = devParts(s.spec.type, dev.parts);
     const sinit: NodeInit = {
       type: s.spec.type,
       ...(s.spec.label === undefined ? {} : { label: s.spec.label }),
@@ -832,7 +857,7 @@ export function buildRackAssembly(
     let internals: SlotBuild["internals"] | undefined;
     let node: SceneAssemblyNode | undefined;
     const tid = typeof s.spec.assembly === "string" ? s.spec.assembly : undefined;
-    const chassis = parts.find((p) => p.id === "chassis");
+    const chassis = chassisOf(parts);
     if (tid !== undefined && chassis !== undefined) {
       const tpl = templates[tid];
       const tspec = (
@@ -895,13 +920,13 @@ export function buildRackAssembly(
           const lid = leafNode(
             `${sp}/lid`,
             lidBox,
-            boxGeometry(lidBox.size, { ...chassis, primitive: "slab" }),
+            boxGeometry(lidBox.size, { ...chassis, primitive: "slab", features: [] }),
             { role: "cover", label: "Lid", state: sstate, mates: tray.path },
           );
           const face: SceneAssemblyNode[] = [];
           const rear: SceneAssemblyNode[] = [];
           for (const p of parts) {
-            if (p.id === "chassis") continue;
+            if (p === chassis) continue;
             const isRear = p.id.startsWith("rear");
             const b = partBox(p, dx, dy, dz);
             (isRear ? rear : face).push(
@@ -943,7 +968,7 @@ export function buildRackAssembly(
         const b = partBox(p, dx, dy, dz);
         kids.push(
           leafNode(`${sp}/${p.id}`, b, boxGeometry(b.size, p), {
-            role: p.id === "chassis" ? "shell" : "body",
+            role: p === chassis ? "shell" : "body",
             state: sstate,
           }),
         );
@@ -1158,7 +1183,7 @@ export function slotHosts(spec: PlatformCosmoSpec, fragment: DcSceneFragment): C
       const def = registry.get(s.spec.type);
       if (obj === undefined || def === undefined) continue;
       const dev = def.build({ ...def.defaults, heightU: s.size }, { id: path, state: "healthy" });
-      const chassis = dev.parts.find((p) => p.id === "chassis");
+      const chassis = chassisOf(devParts(s.spec.type, dev.parts));
       const cb =
         chassis === undefined
           ? box(

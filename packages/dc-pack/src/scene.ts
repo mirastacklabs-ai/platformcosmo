@@ -26,6 +26,7 @@ import type {
   Vec3,
   DcSceneFragment,
 } from "@platformcosmo/core";
+import { dcViewKind } from "@platformcosmo/core/internal";
 import { connect, type Ref, type RefPort } from "./connect.js";
 import { DEVICE_WIDTH_MM } from "./components/devices.js";
 import {
@@ -36,7 +37,8 @@ import {
   readRackParams,
 } from "./components/rack.js";
 import { DC_DEFAULTS } from "./defaults.js";
-import { registry } from "./registry.js";
+import { bareRegistry as registry } from "./registry.js";
+import { hardwareModels } from "./models/index.js";
 import { depthSort } from "./sort.js";
 import { MM_PER_TILE, U_MM, box, mm, r4, unionBox, vec } from "./units.js";
 
@@ -210,6 +212,20 @@ export function buildDcScene(spec: PlatformCosmoSpec): DcSceneFragment {
   const rowsSpec = spec.rows ?? [];
   const aislesSpec = spec.aisles ?? [];
   const facility = spec.facility ?? {};
+  const lod = dcViewKind(spec) === "hall" ? "far" : "near";
+  /** A device's hardware model in its world box, or the component's own parts when it has none. */
+  const modelOrParts = (
+    type: string,
+    b: Box3,
+    turned: boolean,
+    state: SpecState,
+    fallback: readonly ScenePart[],
+  ): Pick<SceneObject, "parts" | "hardware"> => {
+    const parts = hardwareModels.build({ type, box: b, turned, lod, state });
+    return parts === undefined
+      ? { parts: depthSort(fallback) }
+      : { parts, hardware: { type, lod, turned, level: "auto" } };
+  };
 
   // ---- items ----
   const items = new Map<string, Item>();
@@ -707,7 +723,13 @@ export function buildDcScene(spec: PlatformCosmoSpec): DcSceneFragment {
           ...(s.spec.label !== undefined ? { label: s.spec.label } : {}),
           group,
           state: sstate,
-          parts: depthSort(dev.parts.map((q) => ({ ...q, box: local(q.box) }))),
+          ...modelOrParts(
+            s.spec.type,
+            devBox,
+            it.mirror,
+            sstate,
+            dev.parts.map((q) => ({ ...q, box: local(q.box) })),
+          ),
           ports: portMap(devPorts),
         });
         finishRef(sid, s.spec.type, devBox, it.mirror, devPorts, it.lane + sy, rack.id);
@@ -745,7 +767,13 @@ export function buildDcScene(spec: PlatformCosmoSpec): DcSceneFragment {
         ...(eq.label !== undefined ? { label: eq.label } : {}),
         group,
         state,
-        parts: depthSort(built.parts.map((q) => ({ ...q, box: tb(q.box, p) }))),
+        ...modelOrParts(
+          eq.type,
+          b,
+          it.mirror,
+          state,
+          built.parts.map((q) => ({ ...q, box: tb(q.box, p) })),
+        ),
         ports: portMap(ports),
       });
       finishRef(eq.id, eq.type, b, it.mirror, ports, it.lane + sy);
@@ -1169,11 +1197,19 @@ export function trayObject(
 
 /**
  * Rough SVG element estimate for a DC fragment (each part is up to 3 face paths, each object has
- * an overlay, each edge a path). Tray ladders are counted through their parts.
+ * an overlay, each face feature one more, each edge a path). Groups count their children; tray
+ * ladders are counted through their parts.
  */
 export function estimateDcElements(f: DcSceneFragment): number {
   let n = f.groups.length + f.edges.length;
-  for (const o of f.objects) n += 2 + 3 * (o.parts?.length ?? 1);
+  const partElements = (p: ScenePart): number =>
+    p.children !== undefined && p.children.length > 0
+      ? p.children.reduce((a, c) => a + 3 + (c.features?.length ?? 0), 0)
+      : 3 + (p.features?.length ?? 0);
+  for (const o of f.objects) {
+    n += 2;
+    n += o.parts === undefined ? 3 : o.parts.reduce((a, p) => a + partElements(p), 0);
+  }
   return n;
 }
 

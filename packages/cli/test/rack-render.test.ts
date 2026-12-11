@@ -200,8 +200,9 @@ describe("two racks targeted together", () => {
       font: "system",
       outputs: ["static"],
     });
+    // the slot models are flush boxes, so this hall no longer has a transit collision to report
+    // (the legacy drawing's details poked through their carriers); any that does come must point
     const depth = r.diagnostics.filter((d) => d.code === "assembly/transit-collision");
-    expect(depth.length).toBeGreaterThan(0);
     for (const d of depth) expect(d.path, d.message).toMatch(/^\/racks\/\d+$/);
     // every depth diagnostic has a pointer, a cable-first pair at the cable (`/cables/<i>`)
     const all = r.diagnostics.filter((d) => /^assembly\/(depth-|clip-|transit-)/.test(d.code));
@@ -249,7 +250,8 @@ describe("the rack label is an obstacle for part labels (N1)", () => {
 describe("D-4a: a targeted rack keeps its 1.1 look at rest", () => {
   test("device fronts set into their carrier are leaves of their own: nothing falls back to hiding", async () => {
     // before: the GPU node's grille (gpu/front, set 3 mm into the chassis) and the ToR's ports and
-    // LEDs (set into the face plate) interpenetrated their carrier and were hidden until clear
+    // LEDs (set into the face plate) interpenetrated their carrier and were hidden until clear;
+    // the models (task 18) draw those as face features and flush parts instead
     const r = await render(targeting("rack-a1"), {
       dc: dcPack,
       themes: themeRegistry,
@@ -266,10 +268,10 @@ describe("D-4a: a targeted rack keeps its 1.1 look at rest", () => {
         n.path === path ? n : n.children.map(walk).find((x) => x !== undefined);
       return walk(leaves.root);
     };
-    const chassis = find("rack-a1/gpu/chassis")!;
-    const front = find("rack-a1/gpu/front")!;
-    // the chassis ends where the grille starts
-    expect(chassis.local.origin.y + chassis.local.size.y).toBeCloseTo(front.local.origin.y, 6);
+    const body = find("rack-a1/gpu/body")!;
+    const intake = find("rack-a1/gpu/intake")!;
+    // the model is flush: the body ends where the intake vent starts, nothing set into it
+    expect(body.local.origin.y + body.local.size.y).toBeCloseTo(intake.local.origin.y, 6);
   }, 120000);
 });
 
