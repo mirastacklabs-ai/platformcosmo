@@ -288,16 +288,36 @@ export function lodZoom(model: RenderModel, box: Box3, step?: number): number {
   return objectZoom(box, model.scene, model.projection, step, (s) => zoomFor(model, s)?.scale);
 }
 
-/** The scene with every hardware object drawn at its resolved level of detail. */
-function withResolvedLods(inputs: ModelInputs, zooms: ReadonlyMap<string, number>): SceneGraph {
+const LOD_RANK = { far: 0, near: 1, open: 2 } as const;
+type Lods = ReadonlyMap<string, DetailLod>;
+
+/**
+ * The scene with every hardware object drawn at its resolved level of detail. `floor` holds the
+ * level each object reached in earlier passes: an `auto` level never drops below it (a ratchet),
+ * while `lodOverrides` win absolutely and a non-auto `level` is fixed. Returns the levels used.
+ */
+function withResolvedLods(
+  inputs: ModelInputs,
+  zooms: ReadonlyMap<string, number>,
+  floor: Lods,
+): { scene: SceneGraph; lods: Lods } {
   const models = inputs.hardware;
-  if (models === undefined) return inputs.scene;
+  if (models === undefined) return { scene: inputs.scene, lods: floor };
   let changed = false;
+  const lods = new Map<string, DetailLod>();
   const objects = inputs.scene.objects.map((o) => {
     const hw = o.hardware;
     if (hw === undefined) return o;
     const view = o.source === "node" ? "arch" : inputs.spec ? dcViewKind(inputs.spec) : "rack";
-    const lod = inputs.lodOverrides?.get(o.id) ?? resolveLod(hw, o.box, view, zooms.get(o.id) ?? 1);
+    const override = inputs.lodOverrides?.get(o.id);
+    const resolved = resolveLod(hw, o.box, view, zooms.get(o.id) ?? 1);
+    const prev = floor.get(o.id);
+    const lod =
+      override ??
+      (hw.level !== "auto" || prev === undefined || LOD_RANK[resolved] >= LOD_RANK[prev]
+        ? resolved
+        : prev);
+    lods.set(o.id, lod);
     if (lod === hw.lod) return o;
     const parts = models.build({
       type: hw.type,
@@ -310,33 +330,41 @@ function withResolvedLods(inputs: ModelInputs, zooms: ReadonlyMap<string, number
     changed = true;
     return { ...o, parts, hardware: { ...hw, lod } };
   });
-  return changed ? { ...inputs.scene, objects } : inputs.scene;
+  return { scene: changed ? { ...inputs.scene, objects } : inputs.scene, lods };
 }
 
 /**
  * Builds the model. Hardware objects pick their level of detail from the zoom the renderer shows
- * them at, which depends on the finished view box, so a model with hardware is built again until
- * the levels settle (they only ever step up with zoom, so this ends in a pass or two).
+ * them at, which depends on the finished view box (itself dependent on the drawn parts), so a
+ * model with hardware is built again until the levels settle. Each object's level is a ratchet
+ * (far < near < open, never lowered within one build) and passes are compared by level, so the
+ * sum of levels strictly rises on every pass that continues: with N hardware objects and three
+ * levels the loop ends within 2N + 1 passes, and in practice in two or three.
  */
 export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
   const hwObjects = inputs.scene.objects.filter((o) => o.hardware !== undefined);
-  let zooms = new Map<string, number>();
-  let built = buildPass(inputs, zooms);
-  if (hwObjects.length === 0 || inputs.hardware === undefined) return built;
-  for (let pass = 0; pass < 3; pass++) {
-    const next = new Map(
-      hwObjects.map((o) => [o.id, lodZoom(built.model, o.box, inputs.lodStep)] as const),
+  let built = buildPass(inputs, new Map(), new Map());
+  if (hwObjects.length === 0 || inputs.hardware === undefined) return built.built;
+  const cap = 2 * hwObjects.length + 2;
+  for (let pass = 0; pass < cap; pass++) {
+    const zooms = new Map(
+      hwObjects.map((o) => [o.id, lodZoom(built.built.model, o.box, inputs.lodStep)] as const),
     );
-    if ([...next].every(([id, z]) => (zooms.get(id) ?? 1) === z)) break;
-    zooms = next;
-    built = buildPass(inputs, zooms);
+    const next = buildPass(inputs, zooms, built.lods);
+    const settled = [...next.lods].every(([id, l]) => built.lods.get(id) === l);
+    built = next;
+    if (settled) return built.built;
   }
-  return built;
+  throw new Error("internal: hardware level of detail did not settle");
 }
 
-function buildPass(inputs: ModelInputs, zooms: ReadonlyMap<string, number>): BuiltModel {
+function buildPass(
+  inputs: ModelInputs,
+  zooms: ReadonlyMap<string, number>,
+  floor: Lods,
+): { built: BuiltModel; lods: Lods } {
   const { theme, prefix } = inputs;
-  const scene = withResolvedLods(inputs, zooms);
+  const { scene, lods } = withResolvedLods(inputs, zooms, floor);
   const projection = createProjection();
   const ids = createIds(prefix);
   const P = prefix;
@@ -1360,7 +1388,7 @@ function buildPass(inputs: ModelInputs, zooms: ReadonlyMap<string, number>): Bui
   };
   registry.set(model, inputs);
   if (asmBuild?.place !== undefined) placers.set(model, runPlace);
-  return { model, diagnostics };
+  return { built: { model, diagnostics }, lods };
 }
 
 /** Re-runs the callout placement of a built model (it is idempotent; for tests). */

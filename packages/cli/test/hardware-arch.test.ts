@@ -6,7 +6,7 @@ import { themeRegistry } from "@platformcosmo/themes";
 import { describe, expect, test } from "vitest";
 import { zoomFor } from "../../core/src/anim/timeline.js";
 import { lodZoom } from "../../core/src/render/model.js";
-import { objectZoom } from "../../core/src/scene/lod.js";
+import { autoLod, objectZoom } from "../../core/src/scene/lod.js";
 import { defaultDeps } from "../src/index.js";
 
 const deps = defaultDeps();
@@ -172,5 +172,62 @@ describe("architecture hardware nodes", () => {
     // the bare projected bounds ratio is not what the viewer sees
     const bare = objectZoom(box, m.scene, m.projection, step.index);
     expect(Math.abs(bare - applied)).toBeGreaterThan(1e-3);
+  });
+
+  // Today only architecture nodes carry hardware, and those are never `far` by size alone, so the
+  // zoom-driven levels are exercised on a node shrunk below the far/near edge (0.5 tiles): far at
+  // zoom 1, near once step 2 zooms in on it.
+  const shrunk = (edge: number): core.SceneGraph => {
+    const sc = sceneOf(
+      spec(
+        [
+          { id: "g", type: "gpu" },
+          { id: "h", type: "gpu" },
+        ],
+        { steps: [{ duration: 3 }, { duration: 3, focus: "g" }] },
+      ),
+    );
+    const box = (b: core.Box3): core.Box3 => ({ ...b, size: { ...b.size, x: edge, y: edge } });
+    return {
+      ...sc,
+      objects: sc.objects.map((o) => (o.id === "g" ? { ...o, box: box(o.box) } : o)),
+      focusTargets: { ...sc.focusTargets, g: box(sc.focusTargets["g"]!) },
+    };
+  };
+  const build = (edge: number) =>
+    core.buildModel({
+      scene: shrunk(edge),
+      theme,
+      font: "system",
+      prefix: "pc-t",
+      icons,
+      hardware: dcPack.hardware,
+    } as core.ModelInputs);
+  const lodOf = (m: core.RenderModel, id = "g") =>
+    m.scene.objects.find((o) => o.id === id)!.hardware!.lod;
+  const ORDER = { far: 0, near: 1, open: 2 } as const;
+  const emit = (m: core.RenderModel) =>
+    core.emit(m, { css: "", defs: [], layers: {}, duration: 0 }, { font: "system" });
+
+  test("withVariant -sNN draws each step at the level its own camera shows", () => {
+    const m = build(0.3);
+    const s1 = core.withVariant(m, "-s01");
+    const s2 = core.withVariant(m, "-s02");
+    expect(lodOf(s1)).toBe("far");
+    expect(lodOf(s2)).toBe("near");
+    const parts = (x: core.RenderModel) => x.scene.objects.find((o) => o.id === "g")!.parts;
+    expect(parts(s2)).not.toEqual(parts(s1));
+  });
+
+  test("the level ratchet settles: deterministic, stable, never below the final zoom's level", () => {
+    for (let edge = 0.2; edge <= 0.6; edge += 0.02) {
+      const a = build(edge);
+      expect(emit(a)).toBe(emit(build(edge)));
+      const box = a.scene.objects.find((o) => o.id === "g")!.box;
+      const zoom = lodZoom(a as unknown as Parameters<typeof lodZoom>[0], box);
+      expect(ORDER[lodOf(a)]).toBeGreaterThanOrEqual(ORDER[autoLod(box.size.x, zoom, "arch")]);
+      // the other node is untouched by the shrunk one
+      expect(lodOf(a, "h")).toBe("near");
+    }
   });
 });
