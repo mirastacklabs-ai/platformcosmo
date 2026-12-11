@@ -158,8 +158,9 @@ const HW_FILL: Record<FeatureRole, readonly [string, string]> = {
   rule: ["rule", "parts-metal-stroke"],
   ink: ["chassis-ink", "parts-metal-stroke"],
   subject: ["subject-front", "parts-accent-left"],
-  // Unreachable for `hf-led` (matched earlier in ruleFor): the `led` role follows the object
-  // state colours (`--pc-dc-led-*`, D14), not `hardware.ledOn`. Kept so every role has an entry.
+  // Unreachable for `hf-` (`hf-led` is matched earlier in ruleFor); `hl-led` still reaches this
+  // entry. The `led` role follows the object state colours (`--pc-dc-led-*`, D14), not
+  // `hardware.ledOn`. Kept so every role has an entry.
   led: ["ledOn", "dc-led-ok"],
   "led-on": ["ledOn", "dc-led-ok"],
   "led-off": ["ledOff", "parts-base-right"],

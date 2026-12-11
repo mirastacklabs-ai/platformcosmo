@@ -68,10 +68,9 @@ export interface BuiltModel {
 }
 
 const MARGIN_FOCUS = 12;
-/** DC floor objects drawn flat with the ground, before edges. */
 /** Primitives with the left/right/top box faces that hardware tones, bevels and features need. */
 const BOX_LIKE: ReadonlySet<PrimitiveKind> = new Set(["cube", "slab", "platform"]);
-
+/** DC floor objects drawn flat with the ground, before edges. */
 const FLOOR_TYPES: ReadonlySet<string> = new Set(["floor-grid", "perforated-tiles"]);
 const CABLE_PREFIX = "\u0001cable:";
 const METRIC_H = 38;
