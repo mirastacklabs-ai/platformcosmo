@@ -104,9 +104,7 @@ describe("shared defs", () => {
   });
 
   test("without the def the hardware vars stay out", () => {
-    expect(emit(model({ objects: [use(1)] }), noAnim, { font: "embed" })).not.toContain(
-      "--pc-hardware-",
-    );
+    expect(emit(model({}), noAnim, { font: "embed" })).not.toContain("--pc-hardware-");
   });
 
   test("defs are sorted by id and renders are byte-identical", () => {
@@ -355,5 +353,44 @@ describe("model-side sharing", () => {
     const shared = await png(false);
     const inline = await png(true);
     expect(Buffer.from(shared).equals(Buffer.from(inline))).toBe(true);
+  });
+});
+
+describe("shared def guards", () => {
+  const run = (m: RenderModel, anim: AnimationLayer = noAnim) => emit(m, anim, { font: "embed" });
+
+  test("a use without its def throws", () => {
+    expect(() => run(model({ objects: [use(1)] }))).toThrow(new Error(`shared def ${ID} missing`));
+    // a def that exists clears it, wherever the placeholder sits
+    expect(() => run(model({ objects: [use(1)], overlay: [placeholder()] }))).not.toThrow();
+  });
+
+  test("a use in the animation layers without its def throws", () => {
+    const anim: AnimationLayer = { ...noAnim, layers: { overlay: [use(1)] } };
+    expect(() => run(model({}), anim)).toThrow(new Error(`shared def ${ID} missing`));
+  });
+
+  test("uses of anything else are left alone", () => {
+    const other = h("use", { href: "#pc-test-i_icon", x: 1 });
+    expect(() => run(model({ objects: [other] }))).not.toThrow();
+  });
+
+  test("a placeholder in animation layers or defs throws", () => {
+    const inLayer: AnimationLayer = { ...noAnim, layers: { objects: [placeholder()] } };
+    const inDefs: AnimationLayer = { ...noAnim, defs: [placeholder()] };
+    for (const anim of [inLayer, inDefs]) {
+      expect(() => run(model({}), anim)).toThrow(
+        new Error("animation output must not contain shared defs"),
+      );
+    }
+  });
+
+  test("a placeholder without an id throws", () => {
+    expect(() => run(model({ objects: [h(SHARED_DEF_TAG, null, ...body())] }))).toThrow(
+      new Error("shared def without id"),
+    );
+    expect(() => run(model({ objects: [placeholder(undefined, "")] }))).toThrow(
+      new Error("shared def without id"),
+    );
   });
 });

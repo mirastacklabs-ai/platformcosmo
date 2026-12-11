@@ -332,6 +332,7 @@ export const emit: EmitFn = (
   const hoist: Mapper = (el) => {
     if (el.tag === SHARED_DEF_TAG) {
       const id = String(el.attrs?.id ?? "");
+      if (id === "") throw new Error("shared def without id");
       const g = h("g", { id }, ...(el.children ?? []));
       refuseDataUris(g);
       const sig = serialize(g);
@@ -356,6 +357,7 @@ export const emit: EmitFn = (
     return null;
   };
   const noIcons: Mapper = (el) => {
+    if (el.tag === SHARED_DEF_TAG) throw new Error("animation output must not contain shared defs");
     if (el.tag === ICON_DEF_TAG) throw new Error("animation output must not contain icon defs");
     if (el.tag === IMAGE_DEF_TAG) throw new Error("animation output must not contain image defs");
     return el;
@@ -441,6 +443,17 @@ export const emit: EmitFn = (
     .map((id) => finish((sharedDefs.get(id) as { g: SvgElement }).g))
     .filter((n): n is SvgNode => n !== null);
   const defsExtra = animDefs.map(finish).filter((n): n is SvgNode => n !== null);
+
+  // Every `<use>` of a shared def must find its def (a dangling reference draws nothing).
+  const sharedHref = `#${prefix}-u_`;
+  const checkUses = (n: SvgNode): void =>
+    walk(n, (el) => {
+      const href = el.tag === "use" ? el.attrs?.href : undefined;
+      if (typeof href === "string" && href.startsWith(sharedHref) && !sharedDefs.has(href.slice(1)))
+        throw new Error(`shared def ${href.slice(1)} missing`);
+    });
+  for (const nodes of layers.values()) nodes.forEach(checkUses);
+  defsExtra.forEach(checkUses);
 
   // D31: particles of DC flows (`dc_f_*`) are drawn after the objects layer so floors and
   // trays cannot cover them; every other flow stays in the contract `flows` layer. The split
