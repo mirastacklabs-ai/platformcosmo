@@ -101,5 +101,10 @@ export function mayDrawHardware(scene: SceneGraph): boolean {
   }
   const walk = (n: SceneAssemblyNode): boolean =>
     (n.geometry?.primitives ?? []).some((p) => p.material !== undefined) || n.children.some(walk);
-  return (scene.assemblies?.assemblies ?? []).some((a) => walk(a.root));
+  // Close-up instances are not in `assemblies` (contracts/assembly.ts); `views` only re-rotate them.
+  const all = [
+    ...(scene.assemblies?.assemblies ?? []),
+    ...(scene.assemblies?.levels ?? []).flatMap((l) => (l.assembly ? [l.assembly] : [])),
+  ];
+  return all.some((a) => walk(a.root));
 }

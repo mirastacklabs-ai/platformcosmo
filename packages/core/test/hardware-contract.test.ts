@@ -138,6 +138,21 @@ describe("mayDrawHardware", () => {
       }) as SceneGraph;
     expect(mayDrawHardware(asm(true))).toBe(true);
     expect(mayDrawHardware(asm(false))).toBe(false);
+    // close-up instances are not in `assemblies.assemblies`, but draw hardware classes too
+    const lvl = (m: boolean) =>
+      ({
+        ...s,
+        assemblies: {
+          assemblies: [],
+          boards: [],
+          plan: [],
+          images: [],
+          credits: [],
+          levels: [{ path: "asm", assembly: assemblyWith(m) }],
+        },
+      }) as unknown as SceneGraph;
+    expect(mayDrawHardware(lvl(true))).toBe(true);
+    expect(mayDrawHardware(lvl(false))).toBe(false);
   });
 });
 
