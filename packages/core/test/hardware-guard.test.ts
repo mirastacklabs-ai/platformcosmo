@@ -184,7 +184,9 @@ describe("stepDownOrder", () => {
   });
 });
 
-describe("the element budget guard", () => {
+// Over-budget cases rebuild, animate and emit a 12-node model several times by design; CI runners
+// took 6–7 s (vitest's 5 s default), so the guard suite gets the headroom other heavy suites have.
+describe("the element budget guard", { timeout: 60_000 }, () => {
   test("a scene under budget is built once: no warning, no measuring, no rebuild", () => {
     const calls: string[] = [];
     const models = stub(STUB);
