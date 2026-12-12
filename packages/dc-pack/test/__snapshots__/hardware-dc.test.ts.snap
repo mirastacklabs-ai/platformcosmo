@@ -1,0 +1,1644 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > blade-chassis: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 0.9,
+      "y": 1.3333,
+      "z": 0.7383,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 0.5,
+        "y": 1.3333,
+        "z": 0.2215,
+      },
+      "id": "net-0",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.5433,
+        "y": 1.3333,
+        "z": 0.2215,
+      },
+      "id": "net-1",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.1,
+        "y": 1.3333,
+        "z": 0.5168,
+      },
+      "id": "psu-a",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 0.7967,
+        "y": 1.3333,
+        "z": 0.5168,
+      },
+      "id": "psu-b",
+      "kind": "power-b",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 1.3333,
+        "z": 0.3692,
+      },
+      "id": "intake",
+      "kind": "airflow-in",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 0,
+        "z": 0.3692,
+      },
+      "id": "exhaust",
+      "kind": "airflow-out",
+    },
+  ],
+}
+`;
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > blank: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 0.9,
+      "y": 0.0334,
+      "z": 0.0716,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 0.45,
+        "y": 0.0333,
+        "z": 0.0358,
+      },
+      "id": "intake",
+      "kind": "airflow-in",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 0,
+        "z": 0.0358,
+      },
+      "id": "exhaust",
+      "kind": "airflow-out",
+    },
+  ],
+}
+`;
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > busway: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 10,
+      "y": 0.3333,
+      "z": 4.3333,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 0.9333,
+        "y": 0.3333,
+        "z": 3.95,
+      },
+      "id": "tap-0",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 2.4333,
+        "y": 0.3333,
+        "z": 3.95,
+      },
+      "id": "tap-1",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 3.9333,
+        "y": 0.3333,
+        "z": 3.95,
+      },
+      "id": "tap-2",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 5.4333,
+        "y": 0.3333,
+        "z": 3.95,
+      },
+      "id": "tap-3",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 6.9333,
+        "y": 0.3333,
+        "z": 3.95,
+      },
+      "id": "tap-4",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 8.4333,
+        "y": 0.3333,
+        "z": 3.95,
+      },
+      "id": "tap-5",
+      "kind": "power-a",
+    },
+  ],
+}
+`;
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > cdu: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 1,
+      "y": 2.0167,
+      "z": 2.7333,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 0.25,
+        "y": 2,
+        "z": 0.5,
+      },
+      "id": "power-a",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 0.75,
+        "y": 2,
+        "z": 0.5,
+      },
+      "id": "net-0",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.5,
+        "y": 2,
+        "z": 1.25,
+      },
+      "id": "intake",
+      "kind": "airflow-in",
+    },
+    {
+      "at": {
+        "x": 0.5,
+        "y": 0,
+        "z": 1.25,
+      },
+      "id": "exhaust",
+      "kind": "airflow-out",
+    },
+  ],
+}
+`;
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > crah: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 3,
+      "y": 1.5,
+      "z": 3.4,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 1.5,
+        "y": 1.5,
+        "z": 0.5,
+      },
+      "id": "supply",
+      "kind": "airflow-out",
+    },
+    {
+      "at": {
+        "x": 1.5,
+        "y": 0,
+        "z": 2.8333,
+      },
+      "id": "return",
+      "kind": "airflow-in",
+    },
+    {
+      "at": {
+        "x": 0.3333,
+        "y": 1.5,
+        "z": 2.3333,
+      },
+      "id": "power-a",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 2.6667,
+        "y": 1.5,
+        "z": 2.3333,
+      },
+      "id": "net-0",
+      "kind": "network",
+    },
+  ],
+}
+`;
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > gpu-node: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 0.9,
+      "y": 1.3667,
+      "z": 0.2938,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 0.5,
+        "y": 1.3667,
+        "z": 0.0882,
+      },
+      "id": "net-0",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.5433,
+        "y": 1.3667,
+        "z": 0.0882,
+      },
+      "id": "net-1",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.5867,
+        "y": 1.3667,
+        "z": 0.0882,
+      },
+      "id": "net-2",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.63,
+        "y": 1.3667,
+        "z": 0.0882,
+      },
+      "id": "net-3",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.1,
+        "y": 1.3667,
+        "z": 0.2057,
+      },
+      "id": "psu-a",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 0.7967,
+        "y": 1.3667,
+        "z": 0.2057,
+      },
+      "id": "psu-b",
+      "kind": "power-b",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 1.3667,
+        "z": 0.1469,
+      },
+      "id": "intake",
+      "kind": "airflow-in",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 0,
+        "z": 0.1469,
+      },
+      "id": "exhaust",
+      "kind": "airflow-out",
+    },
+  ],
+}
+`;
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > in-row-cooler: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 1,
+      "y": 2,
+      "z": 3.3334,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 0.5,
+        "y": 0,
+        "z": 1.6667,
+      },
+      "id": "intake",
+      "kind": "airflow-in",
+    },
+    {
+      "at": {
+        "x": 0.5,
+        "y": 2,
+        "z": 1.6667,
+      },
+      "id": "exhaust",
+      "kind": "airflow-out",
+    },
+    {
+      "at": {
+        "x": 0.25,
+        "y": 2,
+        "z": 0.5,
+      },
+      "id": "power-a",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 0.75,
+        "y": 2,
+        "z": 0.5,
+      },
+      "id": "net-0",
+      "kind": "network",
+    },
+  ],
+}
+`;
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > patch-panel: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 0.9,
+      "y": 0.2,
+      "z": 0.0716,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 0.2,
+        "y": 0.2,
+        "z": 0.0358,
+      },
+      "id": "net-0",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.3333,
+        "y": 0.2,
+        "z": 0.0358,
+      },
+      "id": "net-1",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.4667,
+        "y": 0.2,
+        "z": 0.0358,
+      },
+      "id": "net-2",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.6,
+        "y": 0.2,
+        "z": 0.0358,
+      },
+      "id": "net-3",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 0.2,
+        "z": 0.0358,
+      },
+      "id": "intake",
+      "kind": "airflow-in",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 0,
+        "z": 0.0358,
+      },
+      "id": "exhaust",
+      "kind": "airflow-out",
+    },
+  ],
+}
+`;
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > pdu-1u: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 0.9,
+      "y": 0.2,
+      "z": 0.0716,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 0.0667,
+        "y": 0.2,
+        "z": 0.0358,
+      },
+      "id": "psu-a",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 0.7333,
+        "y": 0.2,
+        "z": 0.0358,
+      },
+      "id": "psu-b",
+      "kind": "power-b",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 0.2,
+        "z": 0.0358,
+      },
+      "id": "intake",
+      "kind": "airflow-in",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 0,
+        "z": 0.0358,
+      },
+      "id": "exhaust",
+      "kind": "airflow-out",
+    },
+  ],
+}
+`;
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > pdu-floor: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 1,
+      "y": 1.5,
+      "z": 3,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 0.3333,
+        "y": 1.5,
+        "z": 0.5,
+      },
+      "id": "power-a",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 0.6667,
+        "y": 1.5,
+        "z": 0.5,
+      },
+      "id": "power-b",
+      "kind": "power-b",
+    },
+    {
+      "at": {
+        "x": 0.5,
+        "y": 1.5,
+        "z": 1.5,
+      },
+      "id": "intake",
+      "kind": "airflow-in",
+    },
+    {
+      "at": {
+        "x": 0.5,
+        "y": 0,
+        "z": 1.5,
+      },
+      "id": "exhaust",
+      "kind": "airflow-out",
+    },
+  ],
+}
+`;
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > rack: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 1,
+      "y": 2,
+      "z": 3.2782,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 0.1,
+        "y": 0.2333,
+        "z": 3.2782,
+      },
+      "id": "power-a",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 0.9,
+        "y": 0.2333,
+        "z": 3.2782,
+      },
+      "id": "power-b",
+      "kind": "power-b",
+    },
+    {
+      "at": {
+        "x": 0.5,
+        "y": 1.9,
+        "z": 3.2782,
+      },
+      "id": "net-0",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.5,
+        "y": 2,
+        "z": 1.6391,
+      },
+      "id": "intake",
+      "kind": "airflow-in",
+    },
+    {
+      "at": {
+        "x": 0.5,
+        "y": 0,
+        "z": 1.6391,
+      },
+      "id": "exhaust",
+      "kind": "airflow-out",
+    },
+  ],
+}
+`;
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > server-1u: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 0.9,
+      "y": 1.25,
+      "z": 0.0716,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 0.5,
+        "y": 1.25,
+        "z": 0.0215,
+      },
+      "id": "net-0",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.5433,
+        "y": 1.25,
+        "z": 0.0215,
+      },
+      "id": "net-1",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.1,
+        "y": 1.25,
+        "z": 0.0501,
+      },
+      "id": "psu-a",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 0.7967,
+        "y": 1.25,
+        "z": 0.0501,
+      },
+      "id": "psu-b",
+      "kind": "power-b",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 1.25,
+        "z": 0.0358,
+      },
+      "id": "intake",
+      "kind": "airflow-in",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 0,
+        "z": 0.0358,
+      },
+      "id": "exhaust",
+      "kind": "airflow-out",
+    },
+  ],
+}
+`;
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > server-2u: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 0.9,
+      "y": 1.3,
+      "z": 0.1457,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 0.5,
+        "y": 1.3,
+        "z": 0.0437,
+      },
+      "id": "net-0",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.5433,
+        "y": 1.3,
+        "z": 0.0437,
+      },
+      "id": "net-1",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.1,
+        "y": 1.3,
+        "z": 0.102,
+      },
+      "id": "psu-a",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 0.7967,
+        "y": 1.3,
+        "z": 0.102,
+      },
+      "id": "psu-b",
+      "kind": "power-b",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 1.3,
+        "z": 0.0728,
+      },
+      "id": "intake",
+      "kind": "airflow-in",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 0,
+        "z": 0.0728,
+      },
+      "id": "exhaust",
+      "kind": "airflow-out",
+    },
+  ],
+}
+`;
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > server-4u: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 0.9,
+      "y": 1.3333,
+      "z": 0.2938,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 0.5,
+        "y": 1.3333,
+        "z": 0.0882,
+      },
+      "id": "net-0",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.5433,
+        "y": 1.3333,
+        "z": 0.0882,
+      },
+      "id": "net-1",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.1,
+        "y": 1.3333,
+        "z": 0.2057,
+      },
+      "id": "psu-a",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 0.7967,
+        "y": 1.3333,
+        "z": 0.2057,
+      },
+      "id": "psu-b",
+      "kind": "power-b",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 1.3333,
+        "z": 0.1469,
+      },
+      "id": "intake",
+      "kind": "airflow-in",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 0,
+        "z": 0.1469,
+      },
+      "id": "exhaust",
+      "kind": "airflow-out",
+    },
+  ],
+}
+`;
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > storage-flash: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 0.9,
+      "y": 1.2,
+      "z": 0.1457,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 0.5,
+        "y": 1.2,
+        "z": 0.0437,
+      },
+      "id": "net-0",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.5433,
+        "y": 1.2,
+        "z": 0.0437,
+      },
+      "id": "net-1",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.5,
+        "y": 1.2,
+        "z": 0.0437,
+      },
+      "id": "up-0",
+      "kind": "fiber",
+    },
+    {
+      "at": {
+        "x": 0.5433,
+        "y": 1.2,
+        "z": 0.0437,
+      },
+      "id": "up-1",
+      "kind": "fiber",
+    },
+    {
+      "at": {
+        "x": 0.1,
+        "y": 1.2,
+        "z": 0.102,
+      },
+      "id": "psu-a",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 0.7967,
+        "y": 1.2,
+        "z": 0.102,
+      },
+      "id": "psu-b",
+      "kind": "power-b",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 1.2,
+        "z": 0.0728,
+      },
+      "id": "intake",
+      "kind": "airflow-in",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 0,
+        "z": 0.0728,
+      },
+      "id": "exhaust",
+      "kind": "airflow-out",
+    },
+  ],
+}
+`;
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > storage-jbod: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 0.9,
+      "y": 1.5,
+      "z": 0.2938,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 0.5,
+        "y": 1.5,
+        "z": 0.0882,
+      },
+      "id": "net-0",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.5433,
+        "y": 1.5,
+        "z": 0.0882,
+      },
+      "id": "net-1",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.1,
+        "y": 1.5,
+        "z": 0.2057,
+      },
+      "id": "psu-a",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 0.7967,
+        "y": 1.5,
+        "z": 0.2057,
+      },
+      "id": "psu-b",
+      "kind": "power-b",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 1.5,
+        "z": 0.1469,
+      },
+      "id": "intake",
+      "kind": "airflow-in",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 0,
+        "z": 0.1469,
+      },
+      "id": "exhaust",
+      "kind": "airflow-out",
+    },
+  ],
+}
+`;
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > storage-shelf: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 0.9,
+      "y": 1.1667,
+      "z": 0.1457,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 0.5,
+        "y": 1.1667,
+        "z": 0.0437,
+      },
+      "id": "net-0",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.5433,
+        "y": 1.1667,
+        "z": 0.0437,
+      },
+      "id": "net-1",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.1,
+        "y": 1.1667,
+        "z": 0.102,
+      },
+      "id": "psu-a",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 0.7967,
+        "y": 1.1667,
+        "z": 0.102,
+      },
+      "id": "psu-b",
+      "kind": "power-b",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 1.1667,
+        "z": 0.0728,
+      },
+      "id": "intake",
+      "kind": "airflow-in",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 0,
+        "z": 0.0728,
+      },
+      "id": "exhaust",
+      "kind": "airflow-out",
+    },
+  ],
+}
+`;
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > switch-leaf: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 0.9,
+      "y": 0.75,
+      "z": 0.0716,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 0.5,
+        "y": 0.75,
+        "z": 0.0215,
+      },
+      "id": "net-0",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.5433,
+        "y": 0.75,
+        "z": 0.0215,
+      },
+      "id": "net-1",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.5867,
+        "y": 0.75,
+        "z": 0.0215,
+      },
+      "id": "net-2",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.63,
+        "y": 0.75,
+        "z": 0.0215,
+      },
+      "id": "net-3",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.5,
+        "y": 0.75,
+        "z": 0.0215,
+      },
+      "id": "up-0",
+      "kind": "fiber",
+    },
+    {
+      "at": {
+        "x": 0.5433,
+        "y": 0.75,
+        "z": 0.0215,
+      },
+      "id": "up-1",
+      "kind": "fiber",
+    },
+    {
+      "at": {
+        "x": 0.1,
+        "y": 0.75,
+        "z": 0.0501,
+      },
+      "id": "psu-a",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 0.7967,
+        "y": 0.75,
+        "z": 0.0501,
+      },
+      "id": "psu-b",
+      "kind": "power-b",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 0.75,
+        "z": 0.0358,
+      },
+      "id": "intake",
+      "kind": "airflow-in",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 0,
+        "z": 0.0358,
+      },
+      "id": "exhaust",
+      "kind": "airflow-out",
+    },
+  ],
+}
+`;
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > switch-spine: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 0.9,
+      "y": 1,
+      "z": 0.1457,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 0.5,
+        "y": 1,
+        "z": 0.0437,
+      },
+      "id": "net-0",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.5433,
+        "y": 1,
+        "z": 0.0437,
+      },
+      "id": "net-1",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.5867,
+        "y": 1,
+        "z": 0.0437,
+      },
+      "id": "net-2",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.63,
+        "y": 1,
+        "z": 0.0437,
+      },
+      "id": "net-3",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.5,
+        "y": 1,
+        "z": 0.0437,
+      },
+      "id": "up-0",
+      "kind": "fiber",
+    },
+    {
+      "at": {
+        "x": 0.5433,
+        "y": 1,
+        "z": 0.0437,
+      },
+      "id": "up-1",
+      "kind": "fiber",
+    },
+    {
+      "at": {
+        "x": 0.1,
+        "y": 1,
+        "z": 0.102,
+      },
+      "id": "psu-a",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 0.7967,
+        "y": 1,
+        "z": 0.102,
+      },
+      "id": "psu-b",
+      "kind": "power-b",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 1,
+        "z": 0.0728,
+      },
+      "id": "intake",
+      "kind": "airflow-in",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 0,
+        "z": 0.0728,
+      },
+      "id": "exhaust",
+      "kind": "airflow-out",
+    },
+  ],
+}
+`;
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > switch-tor: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 0.9,
+      "y": 0.75,
+      "z": 0.0716,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 0.5,
+        "y": 0.75,
+        "z": 0.0215,
+      },
+      "id": "net-0",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.5433,
+        "y": 0.75,
+        "z": 0.0215,
+      },
+      "id": "net-1",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.5867,
+        "y": 0.75,
+        "z": 0.0215,
+      },
+      "id": "net-2",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.63,
+        "y": 0.75,
+        "z": 0.0215,
+      },
+      "id": "net-3",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.55,
+        "y": 0.75,
+        "z": 0.0501,
+      },
+      "id": "up-0",
+      "kind": "fiber",
+    },
+    {
+      "at": {
+        "x": 0.1,
+        "y": 0.75,
+        "z": 0.0501,
+      },
+      "id": "psu-a",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 0.7967,
+        "y": 0.75,
+        "z": 0.0501,
+      },
+      "id": "psu-b",
+      "kind": "power-b",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 0.75,
+        "z": 0.0358,
+      },
+      "id": "intake",
+      "kind": "airflow-in",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 0,
+        "z": 0.0358,
+      },
+      "id": "exhaust",
+      "kind": "airflow-out",
+    },
+  ],
+}
+`;
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > tape-library: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 1,
+      "y": 2,
+      "z": 3.3334,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 0.25,
+        "y": 2,
+        "z": 0.5,
+      },
+      "id": "power-a",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 0.75,
+        "y": 2,
+        "z": 0.5,
+      },
+      "id": "net-0",
+      "kind": "network",
+    },
+    {
+      "at": {
+        "x": 0.8667,
+        "y": 2,
+        "z": 0.5,
+      },
+      "id": "up-0",
+      "kind": "fiber",
+    },
+    {
+      "at": {
+        "x": 0.5,
+        "y": 2,
+        "z": 1.6667,
+      },
+      "id": "intake",
+      "kind": "airflow-in",
+    },
+    {
+      "at": {
+        "x": 0.5,
+        "y": 0,
+        "z": 1.6667,
+      },
+      "id": "exhaust",
+      "kind": "airflow-out",
+    },
+  ],
+}
+`;
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > ups: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 1.3333,
+      "y": 1.6667,
+      "z": 3.1667,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 0.3333,
+        "y": 1.6667,
+        "z": 0.5,
+      },
+      "id": "power-a",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 1,
+        "y": 1.6667,
+        "z": 0.5,
+      },
+      "id": "power-b",
+      "kind": "power-b",
+    },
+    {
+      "at": {
+        "x": 0.6667,
+        "y": 1.6667,
+        "z": 2,
+      },
+      "id": "in",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 0.6667,
+        "y": 1.6667,
+        "z": 1.5833,
+      },
+      "id": "intake",
+      "kind": "airflow-in",
+    },
+    {
+      "at": {
+        "x": 0.6667,
+        "y": 0,
+        "z": 1.5833,
+      },
+      "id": "exhaust",
+      "kind": "airflow-out",
+    },
+  ],
+}
+`;
+
+exports[`component ports and bounds (snapshot taken before the models were wired) > ups-2u: ports and bounds are unchanged 1`] = `
+{
+  "bounds": {
+    "origin": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+    },
+    "size": {
+      "x": 0.9,
+      "y": 1,
+      "z": 0.1457,
+    },
+  },
+  "ports": [
+    {
+      "at": {
+        "x": 0.1,
+        "y": 1,
+        "z": 0.102,
+      },
+      "id": "psu-a",
+      "kind": "power-a",
+    },
+    {
+      "at": {
+        "x": 0.7967,
+        "y": 1,
+        "z": 0.102,
+      },
+      "id": "psu-b",
+      "kind": "power-b",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 1,
+        "z": 0.0728,
+      },
+      "id": "intake",
+      "kind": "airflow-in",
+    },
+    {
+      "at": {
+        "x": 0.45,
+        "y": 0,
+        "z": 0.0728,
+      },
+      "id": "exhaust",
+      "kind": "airflow-out",
+    },
+  ],
+}
+`;

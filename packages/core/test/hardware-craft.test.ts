@@ -20,6 +20,14 @@ function part(id: string, features: FaceFeature[], extra: Partial<ScenePart> = {
   } as ScenePart;
 }
 
+/** A part that draws nothing of its own: no material (what a group parent must be). */
+function parent(id: string, extra: Partial<ScenePart>): ScenePart {
+  const p: { -readonly [K in keyof ScenePart]?: ScenePart[K] } = part(id, [], extra);
+  delete p.material;
+  delete p.features;
+  return p as ScenePart;
+}
+
 /** Features on all three faces so no face is bare. */
 const cover = (rect = { u: 0.2, v: 0.2, w: 0.4, h: 0.2 }): FaceFeature[] => [
   feat({ face: "left", rect }),
@@ -148,8 +156,7 @@ describe("craftLint", () => {
 
   test("subject-count counts a subject child", () => {
     const gpu = (kidGroup?: string): ScenePart =>
-      part("gpu", [], {
-        material: "chassis",
+      parent("gpu", {
         children: [
           part("die", cover(), {
             material: "subject",
@@ -162,7 +169,7 @@ describe("craftLint", () => {
     const two = [gpu("g1"), { ...gpu("g2"), id: "gpu2" }];
     const out = craftLint(two, "open").filter((i) => i.rule === "subject-count");
     expect(out).toHaveLength(1);
-    const split = part("gpu", [], {
+    const split = parent("gpu", {
       children: [
         part("d1", cover(), { material: "subject", group: "g1" }),
         part("d2", cover(), { material: "subject", group: "g2" }),
@@ -171,12 +178,55 @@ describe("craftLint", () => {
     expect(rules([split], "open")).toEqual(["subject-count"]);
   });
 
+  describe("group parents draw nothing", () => {
+    const kidBox = { origin: { x: 0, y: 0, z: 0 }, size: { x: 1, y: 1, z: 0.5 } };
+    const kid = () => part("k", cover(), { box: kidBox });
+    const group = (extra: Partial<ScenePart>): ScenePart => {
+      const g = parent("g", { children: [kid()] });
+      return { ...g, ...extra };
+    };
+
+    test("group-decor: material, features or fins on a parent", () => {
+      const out = (g: ScenePart) =>
+        craftLint([g, part("s", cover(), { material: "subject" })], "near")
+          .filter((i) => i.rule === "group-decor")
+          .map((i) => i.part);
+      expect(out(group({}))).toEqual([]);
+      expect(out(group({ material: "chassis" }))).toEqual(["g"]);
+      expect(out(group({ features: cover() }))).toEqual(["g"]);
+      expect(
+        out(
+          group({ fins: { axis: "x", count: 3, thickness: 0.05, gap: 0.05, base: 0.1 } as never }),
+        ),
+      ).toEqual(["g"]);
+    });
+
+    test("a group parent is no subject", () => {
+      const g = group({ material: "subject", group: "g" });
+      const subject = part("s", cover(), { material: "subject", group: "s" });
+      // only "s" counts: one subject group at open, so no subject-count
+      expect(rules([g, subject], "open")).toEqual(["group-decor"]);
+    });
+
+    test("a group parent's features raise neither outside-face nor bare-face", () => {
+      const off = feat({ face: "left", rect: { u: 5, v: 5, w: 1, h: 1 } });
+      const subject = part("s", cover(), { material: "subject" });
+      const g = group({ features: [off] });
+      expect(rules([g, subject], "near")).toEqual(["group-decor"]);
+      const bare = group({ material: "chassis" });
+      expect(rules([bare, subject], "near")).toEqual(["group-decor"]);
+    });
+  });
+
   test("outside-envelope: a child must lie inside its parent's box", () => {
     const kid = (id: string, o: { x: number; y: number; z: number }): ScenePart =>
-      part(id, cover(), { box: { origin: o, size: { x: 1, y: 1, z: 0.5 } } });
-    const group = (kids: ScenePart[]): ScenePart =>
-      part("g", [], {
+      part(id, cover(), {
         material: "subject",
+        group: "s",
+        box: { origin: o, size: { x: 1, y: 1, z: 0.5 } },
+      });
+    const group = (kids: ScenePart[]): ScenePart =>
+      parent("g", {
         group: "g",
         box: { origin: { x: 0, y: 0, z: 0 }, size: { x: 2, y: 1, z: 0.75 } },
         children: kids,

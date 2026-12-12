@@ -3,7 +3,9 @@
  * pinned by hash, taken before assembly mode existed, and calling `buildAssembly` (for any rack)
  * must not change a single byte of it. The two pins with mirrored rows (dc-hall, hall) were
  * re-taken when the 1.1 drawing of a rack in a mirrored row became the half turn (rack.ts `turned`);
- * rows without mirrored racks keep their original pins. Rendered output (gallery + visual goldens) is pinned
+ * rows without mirrored racks keep their original pins. Hardware detail task 18 re-pinned the
+ * four that hold a gpu-node (dc-hall, hall, everything, loaded): that object now carries the
+ * hardware model and `hardware` (the other types keep their 1.1 drawing until their near model); `empty` (racks only) kept its pin. Rendered output (gallery + visual goldens) is pinned
  * separately by `check:gallery` and `tests/visual`.
  */
 import { createHash } from "node:crypto";
@@ -105,11 +107,11 @@ const hash = (s: PlatformCosmoSpec): string =>
 const PINS: Record<string, [() => PlatformCosmoSpec, string]> = {
   "examples/dc-hall": [
     () => example("dc-hall.cosmo.json"),
-    "44fadcfe659ae7dd30177ed290dfac0d381d4a49557b421f57b1dbafe204b08d",
+    "0a08d908c90ac02e9564cfcbc23cdb4124bef9226336b8550a4235b89aa0e2e4",
   ],
-  hall: [hall, "4c0b8562c824aa49c482824f046b148819782a3a17b5cce8ffb8b087648fe485"],
-  everything: [everything, "0508819791aba119dd15df71482805f4f2989b00c3bec0849329020a59fc5e9e"],
-  loaded: [loaded, "a5a03e7f98f490072be3f31b87367f841c6b95d2ccc4af8aad41b21440543ff3"],
+  hall: [hall, "cc799d5288a4dad45eb6a36363d7e85eacc48adfeb7b95c9d9c88674a3116a25"],
+  everything: [everything, "0772d72f316309c126b9772f06a8b3a89a2b2eb4e1b6044933d7d524a42857a5"],
+  loaded: [loaded, "b8ee6de8867692e86753d0b09b38f431afd8294b201d4c04a9dc9f29da7d605a"],
   empty: [
     () => spec({ racks: [{ id: "p" }, { id: "q", u: 45 }] }),
     "b9a2d7aafdab2bf6c7593362ec4437ac1159654fd93094cca2084ea28c249ece",

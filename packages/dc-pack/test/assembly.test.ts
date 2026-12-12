@@ -861,6 +861,19 @@ describe("slot internals (rack -> server -> internals, assemblies.md 19.4)", () 
     expect(find(a.root, "r1/db/chassis")).toBeDefined();
   });
 
+  it("a model without a chassis (the gpu node's near model) takes a template inside its body", () => {
+    const s = nested();
+    const slots = (s.racks![0] as unknown as { slots: Json[] }).slots;
+    slots.push({ id: "gpu", at: 4, size: 4, type: "gpu-node", assembly: "srv-internals" });
+    const r = build(s, "r1", { "srv-internals": template(s, "srv-internals") });
+    expect(r.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
+    const gpu = find(must(r.assembly).root, "r1/gpu")!;
+    const ids = gpu.children.map((c) => c.id);
+    for (const id of ["tray", "lid", "cpu-1"]) expect(ids).toContain(id);
+    expect(ids).not.toContain("body");
+    expect(find(must(r.assembly).root, "r1/gpu/faceplate")!.children.length).toBeGreaterThan(5);
+  });
+
   it("template paths are rebased under the slot and keep their types, labels and geometry", () => {
     const cpu = find(a.root, "r1/srv/cpu-1")!;
     expect(cpu.type).toBe("cpu");

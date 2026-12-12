@@ -21,6 +21,9 @@ export type { AssemblyBuild, AssemblyBuildOptions } from "./scene/assembly/tree.
 // Close-up size and depth checks for the CLI (assemblies section 8.5; D-1b).
 export { closeupDiagnostics } from "./scene/assembly/plan-scene.js";
 export type { CloseupCheckContext } from "./scene/assembly/plan-scene.js";
+export { mayDrawHardware } from "./render/hardware.js";
 // Craft lint for hardware models (hardware detail, task 9).
 export { BARE_FACE_MAX_TILES2, craftLint } from "./geometry/craft.js";
 export type { CraftIssue } from "./geometry/craft.js";
+// Level of detail in tile units (hardware detail, task 14), for the DC pack.
+export { autoLod, dcViewKind } from "./scene/lod.js";

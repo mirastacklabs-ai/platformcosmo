@@ -46,9 +46,7 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
-    "@platformcosmo/core": "workspace:*"
-  },
-  "devDependencies": {
+    "@platformcosmo/core": "workspace:*",
     "@platformcosmo/parts-base": "workspace:*"
   }
 }

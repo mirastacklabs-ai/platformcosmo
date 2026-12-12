@@ -6,6 +6,7 @@
  */
 import type {
   Box3,
+  FaceFeature,
   PartGeometry,
   PartImagePlacement,
   PartPrimitive,
@@ -50,6 +51,68 @@ function turnImages(
   return out;
 }
 
+/** Box-plan (x, y) of face coordinate `u` (and `v` on top) on a box of plan size `sx` x `sy`. */
+const facePlan = (face: FaceFeature["face"], u: number, v: number, sx: number, sy: number) =>
+  face === "left" ? { x: u, y: sy } : face === "right" ? { x: sx, y: sy - u } : { x: u, y: sy - v };
+
+/**
+ * Face features of a primitive on a frame turned by `q` quarter turns (counter-clockwise from
+ * above). `box` is the primitive's box in the frame's scaled, unturned axes; rects are in the same
+ * units. A side feature follows its normal through `FACE_CYCLE` and is dropped when that normal
+ * turns to -x or -y (hidden); its rect is re-expressed in the new face's frame (`u` mirrors when
+ * the u axis flips). A top feature stays on top and its rect becomes the bounds of the turned
+ * rect; a top `seam` swaps `along` on odd turns. `ticks` on top keep their kind: their hanging
+ * edge follows the rect's v = 0 edge in the new frame.
+ */
+export function turnFeatures(
+  features: readonly FaceFeature[] | undefined,
+  q: number,
+  box: Box3,
+): readonly FaceFeature[] | undefined {
+  if (features === undefined || q % 4 === 0) return features;
+  const k = ((q % 4) + 4) % 4;
+  const { x: sx, y: sy } = box.size;
+  const [tx, ty] = k % 2 === 1 ? [sy, sx] : [sx, sy];
+  // Plan point of the unturned box -> plan point of the turned box (rotation about the centre).
+  const turn = (p: { x: number; y: number }): { x: number; y: number } => {
+    const qx = p.x - sx / 2;
+    const qy = p.y - sy / 2;
+    const [rx, ry] = k === 1 ? [-qy, qx] : k === 2 ? [-qx, -qy] : [qy, -qx];
+    return { x: rx + tx / 2, y: ry + ty / 2 };
+  };
+  const out: FaceFeature[] = [];
+  for (const f of features) {
+    let face = f.face;
+    if (face !== "top") {
+      const at = FACE_CYCLE.indexOf(face === "right" ? "+x" : "+y");
+      const to = FACE_CYCLE[(at + k) % 4];
+      if (to === "+x") face = "right";
+      else if (to === "+y") face = "left";
+      else continue;
+    }
+    const { u, v, w, h } = f.rect;
+    const a = turn(facePlan(f.face, u, v, sx, sy));
+    const b = turn(facePlan(f.face, u + w, f.face === "top" ? v + h : v, sx, sy));
+    // Back from turned plan coordinates to the new face's (u, v); sides keep v.
+    const toU = (p: { x: number; y: number }): number => (face === "right" ? ty - p.y : p.x);
+    const us = [toU(a), toU(b)];
+    const u2 = Math.min(...us);
+    const w2 = Math.abs(us[0]! - us[1]!);
+    let rect = { ...f.rect, u: u2, w: w2 };
+    if (face === "top") {
+      const vs = [ty - a.y, ty - b.y];
+      rect = { u: u2, v: Math.min(...vs), w: w2, h: Math.abs(vs[0]! - vs[1]!) };
+    }
+    const base = { ...f, face, rect } as FaceFeature;
+    out.push(
+      f.kind === "seam" && f.face === "top" && k % 2 === 1
+        ? ({ ...base, along: f.along === "u" ? "v" : "u" } as FaceFeature)
+        : base,
+    );
+  }
+  return out;
+}
+
 const swap = (a: "x" | "y" | "z"): "x" | "y" | "z" => (a === "x" ? "y" : a === "y" ? "x" : a);
 
 const turnRotate = (r: QuarterTurn | undefined, q: number): QuarterTurn =>
@@ -82,12 +145,23 @@ export function worldLeaves(assemblies: readonly SceneAssembly[]): WorldLeaf[] {
           origin: { x: o.x + b.origin.x, y: o.y + b.origin.y, z: o.z + b.origin.z },
           size: b.size,
         });
+      const scaled = (b: Box3): Box3 => ({
+        origin: b.origin,
+        size: {
+          x: b.size.x * asm.frame.scale.x,
+          y: b.size.y * asm.frame.scale.y,
+          z: b.size.z * asm.frame.scale.z,
+        },
+      });
       const primitives: PartPrimitive[] = g.primitives.map((p) => ({
         ...p,
         box: lift(p.box),
         ...(p.axis === undefined || !CIRCULAR_KINDS.has(p.kind) || q % 2 === 0
           ? {}
           : { axis: swap(p.axis) }),
+        ...(p.features === undefined || q % 4 === 0
+          ? {}
+          : { features: turnFeatures(p.features, q, scaled(p.box)) }),
         ...(p.kind === "wedge" ? { rotate: turnRotate(p.rotate, q) } : {}),
       }));
       const images = turnImages(g.images, q);

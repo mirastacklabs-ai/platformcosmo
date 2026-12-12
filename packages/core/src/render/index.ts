@@ -28,6 +28,8 @@ import { optimize } from "../optimize/index.js";
 import { buildScene } from "../scene/index.js";
 import { validate } from "../schema/index.js";
 import { checkSpecImages } from "./boards/index.js";
+import { mayDrawHardware } from "./hardware.js";
+import { ELEMENT_BUDGET } from "./budget.js";
 import { buildModel, buildModelWithDiagnostics, inputsOf } from "./model.js";
 import { darkPairOf } from "./theme-pair.js";
 
@@ -49,7 +51,6 @@ export interface RenderDeps {
 }
 
 const VARIANT_RE = /^-[a-z0-9]{1,7}$/;
-const ELEMENT_BUDGET = 5000;
 const DC_KEYS = ["racks", "equipment", "rows", "aisles", "cables", "facility"] as const;
 
 function err(code: string, path: string, message: string, suggestion?: string): Diagnostic {
@@ -198,7 +199,13 @@ export function withVariant(model: RenderModel, variant: string): RenderModel {
   if (!VARIANT_RE.test(variant)) throw new Error(`invalid id variant: ${variant}`);
   const inputs = inputsOf(model);
   if (!inputs) throw new Error("withVariant: model was not built by buildModel");
-  return buildModel({ ...inputs, prefix: `${model.ids.prefix}${variant}` });
+  // a per-step variant (`-sNN`) shows only that step's camera, so hardware levels follow its zoom
+  const step = /^-s(\d+)$/.exec(variant);
+  return buildModel({
+    ...inputs,
+    prefix: `${model.ids.prefix}${variant}`,
+    ...(step ? { lodStep: Number(step[1]) } : {}),
+  });
 }
 
 export function createRender(deps: RenderDeps): RenderFn {
@@ -327,6 +334,7 @@ export function createRender(deps: RenderDeps): RenderFn {
           font,
           speed,
           optimize: doOptimize,
+          ...(mayDrawHardware(scene) ? { hashHardware: true } : {}),
           ...(motion === "css" ? { motion } : {}),
           // Schema 1.2.0 only (1.1 specs declare no images): other image bytes, other ids.
           ...(parsed.images !== undefined
@@ -344,11 +352,25 @@ export function createRender(deps: RenderDeps): RenderFn {
         ...(darkTheme ? { darkTheme } : {}),
         font,
         prefix,
+        ...(options.dc?.hardware
+          ? {
+              hardware: options.dc.hardware,
+              // the budget guard counts the SVG the animated output really has
+              measure: (m: RenderModel) =>
+                countElements(
+                  deps.emit(m, deps.createAnimator().animate(m, { speed, motion, mode: "loop" }), {
+                    font,
+                  }),
+                ),
+            }
+          : {}),
         ...(options.icons ? { icons: options.icons } : {}),
+        // DC hardware picks hall or rack thresholds from the spec (rows or aisles make a hall)
         ...(parsed.figures !== undefined ||
         parsed.storyboards !== undefined ||
         parsed.assemblies !== undefined ||
-        scene.assemblies !== undefined
+        scene.assemblies !== undefined ||
+        scene.objects.some((o) => o.source === "dc" && o.hardware !== undefined)
           ? { spec: parsed, ...(options.images ? { images: options.images } : {}) }
           : {}),
       });

@@ -1144,7 +1144,8 @@ describe("round 3 legibility", () => {
     expect(tone("a1/s3")).toBe("accent"); // server
     expect(tone("a1/tor")).toBe("muted"); // network
     expect(tone("a2/u5")).toBe("glass"); // storage flash
-    expect(tone("b1/u10")).toBe("base"); // GPU node
+    // the GPU node draws its hardware model (far: the accent "subject" material)
+    expect(f.objects.find((o) => o.id === "b1/u10")!.hardware?.type).toBe("gpu-node");
   });
 
   it("devices fill the rack between the posts", () => {

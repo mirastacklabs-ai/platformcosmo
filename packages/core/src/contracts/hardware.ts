@@ -1,4 +1,6 @@
-import type { FaceName } from "./geometry.js";
+import type { SpecState } from "../schema/types.gen.js";
+import type { Box3, FaceName } from "./geometry.js";
+import type { ScenePart } from "./scene.js";
 
 /**
  * A rectangle in a face frame, in tiles: `u` along the face, `v` up it (away from the front edge on top).
@@ -96,4 +98,57 @@ export interface FinSpec {
   base: number;
   /** Fin thickness as a share of the pitch (box length along `axis` / `count`); 0 < t < 1. */
   thickness: number;
+}
+
+/**
+ * The detail a spec asks for: `auto` picks a level from the view, the others force one.
+ * @experimental
+ */
+export type DetailLevel = "auto" | DetailLod;
+
+/**
+ * Marks a scene object that draws a hardware model: the model type, the level it was built at,
+ * whether the object is turned a quarter, and the requested detail level.
+ * @experimental
+ */
+export interface SceneHardware {
+  type: string;
+  lod: DetailLod;
+  turned: boolean;
+  level: DetailLevel;
+}
+
+/**
+ * The real-world size of a hardware model, in millimetres.
+ * @experimental
+ */
+export interface HardwareEnvelope {
+  widthMm: number;
+  depthMm: number;
+  heightMm: number;
+}
+
+/**
+ * What the renderer asks a hardware model for. `box` is in world space; `type` is an
+ * architecture node type or a DC slot/equipment type.
+ * @experimental
+ */
+export interface HardwareRequest {
+  type: string;
+  box: Box3;
+  turned: boolean;
+  lod: DetailLod;
+  state: SpecState;
+}
+
+/**
+ * Hardware models a DC pack supplies. `build` returns world-space parts, back to front, inside
+ * the request's `box`, or `undefined` when it has no model for the request.
+ * @experimental
+ */
+export interface HardwareModels {
+  readonly nodeTypes: readonly string[];
+  readonly dcTypes: readonly string[];
+  envelope(type: string): HardwareEnvelope | undefined;
+  build(req: HardwareRequest): readonly ScenePart[] | undefined;
 }

@@ -10,6 +10,7 @@ import type {
   Axis,
   Box3,
   Diagnostic,
+  FaceFeature,
   PartGeometry,
   PartPrimitive,
   PartPrimitiveKind,
@@ -21,6 +22,7 @@ import type {
   Vec3,
 } from "@platformcosmo/core";
 import { deviceDefs } from "./components/devices.js";
+import { registry } from "./registry.js";
 import { depthSort } from "./sort.js";
 import { MM_PER_TILE } from "./units.js";
 
@@ -50,6 +52,66 @@ export interface DeviceScale {
 }
 
 /**
+ * The parts with every group replaced by its children, in place: a group draws nothing itself
+ * (core), so assembly leaves keep the children (with their material, features and fins) and drop
+ * the group's envelope box. Leaves get no `<use>` sharing.
+ */
+export function flattenParts(parts: readonly ScenePart[]): ScenePart[] {
+  return parts.flatMap((p) =>
+    p.children !== undefined && p.children.length > 0 ? p.children : [p],
+  );
+}
+
+/**
+ * Model parts without the `<type>.` id prefix the kit gives them (a leaf is `chassis`, as the
+ * 1.1 drawing's was); applies to groups' children too. Parts of another drawing are unchanged.
+ */
+export function unprefixParts(type: string, parts: readonly ScenePart[]): ScenePart[] {
+  const prefix = `${type}.`;
+  const cut = (id: string): string => (id.startsWith(prefix) ? id.slice(prefix.length) : id);
+  return parts.map((p) => ({
+    ...p,
+    id: cut(p.id),
+    ...(p.children === undefined
+      ? {}
+      : { children: p.children.map((c) => ({ ...c, id: cut(c.id) })) }),
+  }));
+}
+
+/**
+ * Hardware decor of a part as leaf units (mm times `scale`; the scene's tiles are converted):
+ * material, bevel, face features and fins. Only box-like primitives take it.
+ */
+export function decorOf(
+  p: ScenePart,
+  kind: PartPrimitiveKind,
+  scale: DeviceScale = { x: 1, y: 1, z: 1 },
+): Pick<PartPrimitive, "material" | "bevel" | "features" | "fins"> {
+  if (p.material === undefined || (kind !== "box" && kind !== "plate")) return {};
+  const f = p.features?.map((q): FaceFeature => {
+    const su = q.face === "right" ? scale.y : scale.x;
+    const sv = q.face === "top" ? scale.y : scale.z;
+    return {
+      ...q,
+      rect: {
+        u: r6(tileToMm(q.rect.u) * su),
+        v: r6(tileToMm(q.rect.v) * sv),
+        w: r6(tileToMm(q.rect.w) * su),
+        h: r6(tileToMm(q.rect.h) * sv),
+      },
+    };
+  });
+  return {
+    material: p.material,
+    ...(p.bevel !== undefined ? { bevel: r6(tileToMm(p.bevel) * scale.x) } : {}),
+    ...(f !== undefined && f.length > 0 ? { features: f } : {}),
+    ...(p.fins !== undefined && kind === "box"
+      ? { fins: { ...p.fins, base: r6(tileToMm(p.fins.base) * scale.z) } }
+      : {}),
+  };
+}
+
+/**
  * Geometry of component-local scene parts (tiles) in millimetres times `scale`, back to front.
  * `bounds` and `depthBox` are the union of the parts (LEDs and rails sit inside the chassis
  * box, so nothing is excluded from the depth box).
@@ -62,7 +124,7 @@ export function partsGeometry(
   let x1 = 0;
   let y1 = 0;
   let z1 = 0;
-  for (const p of depthSort(parts)) {
+  for (const p of flattenParts(depthSort(parts))) {
     const o = p.box.origin;
     const s = p.box.size;
     const box: Box3 = {
@@ -85,6 +147,7 @@ export function partsGeometry(
       box,
       ...(kind === "cylinder" || kind === "prism" ? { axis } : {}),
       tone: p.tone,
+      ...decorOf(p, kind, scale),
     });
     x1 = Math.max(x1, box.origin.x + box.size.x);
     y1 = Math.max(y1, box.origin.y + box.size.y);
@@ -144,7 +207,7 @@ function shapeOf(type: string, label: string): PartShapeDef {
     defaults: {},
     readParams,
     build(_params: Record<string, unknown>, ctx: PartShapeContext): PartGeometry {
-      const def = deviceDefs.find((d) => d.type === type);
+      const def = registry.get(type);
       if (def === undefined) return partsGeometry([]);
       const built = def.build({ ...def.defaults }, { id: type, state: ctx.state });
       // ctx.size is in ctx.units and so is the geometry returned
@@ -153,7 +216,7 @@ function shapeOf(type: string, label: string): PartShapeDef {
         y: clampSize(ctx.size.y * unitMm(ctx.units).y, defaultSize.y),
         z: clampSize(ctx.size.z * unitMm(ctx.units).z, defaultSize.z),
       };
-      const mm = partsGeometry(built.parts, {
+      const mm = partsGeometry(unprefixParts(type, built.parts), {
         x: s.x / defaultSize.x,
         y: s.y / defaultSize.y,
         z: s.z / defaultSize.z,

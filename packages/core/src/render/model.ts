@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import type {
   Box3,
+  DetailLod,
   Diagnostic,
+  HardwareModels,
   EdgePath,
   FontMode,
   HardwareMaterial,
@@ -30,6 +32,8 @@ import { buildBoards } from "./boards/index.js";
 import { hardwareDecor, hardwareFaceClass, hardwareFins } from "./hardware.js";
 import { SHARED_DEF_TAG, createIds, iconDef } from "../emit/index.js";
 import { zoomFor } from "../anim/timeline.js";
+import { dcViewKind, inFocus, objectZoom, resolveLod } from "../scene/lod.js";
+import { ELEMENT_BUDGET, countLayerElements, fastAcceptLimit, stepDownOrder } from "./budget.js";
 import { h, serialize } from "../emit/xml.js";
 import {
   boundsOfPoints,
@@ -70,6 +74,27 @@ export interface ModelInputs {
    * @internal
    */
   readonly inlineShared?: boolean;
+  /**
+   * Hardware models of the DC pack, for the stages that build or step down models.
+   * @experimental
+   */
+  readonly hardware?: HardwareModels;
+  /**
+   * Internal: the detail step (a count) applied to hardware models.
+   * @internal
+   */
+  readonly lodStep?: number;
+  /**
+   * Internal: per-object detail overrides, by object id.
+   * @internal
+   */
+  readonly lodOverrides?: ReadonlyMap<string, DetailLod>;
+  /**
+   * Internal: the element count of the model as the final SVG draws it (animation included),
+   * for the budget guard. Without it the guard counts layers only.
+   * @internal
+   */
+  readonly measure?: (model: RenderModel) => number;
 }
 
 export interface BuiltModel {
@@ -264,8 +289,172 @@ export function nudgeLabel(box: Rect, placed: readonly Rect[]): { dy: number; co
   return { dy: 0, collided: true };
 }
 
+/**
+ * The zoom a hardware box is shown at in a built model: the camera scale of the focus step(s)
+ * that contain it, as the renderer applies it (margins, canvas viewport, cap), so the level of
+ * detail matches what the viewer sees. 1 without a focus step.
+ */
+export function lodZoom(model: RenderModel, box: Box3, step?: number): number {
+  return objectZoom(box, model.scene, model.projection, step, (s) => zoomFor(model, s)?.scale);
+}
+
+const LOD_RANK = { far: 0, near: 1, open: 2 } as const;
+type Lods = ReadonlyMap<string, DetailLod>;
+
+/**
+ * The scene with every hardware object drawn at its resolved level of detail. `floor` holds the
+ * level each object reached in earlier passes: an `auto` level never drops below it (a ratchet),
+ * while `lodOverrides` win absolutely and a non-auto `level` is fixed. Returns the levels used.
+ */
+function withResolvedLods(
+  inputs: ModelInputs,
+  zooms: ReadonlyMap<string, number>,
+  floor: Lods,
+): { scene: SceneGraph; lods: Lods } {
+  const models = inputs.hardware;
+  if (models === undefined) return { scene: inputs.scene, lods: floor };
+  let changed = false;
+  const lods = new Map<string, DetailLod>();
+  const objects = inputs.scene.objects.map((o) => {
+    const hw = o.hardware;
+    if (hw === undefined) return o;
+    const view = o.source === "node" ? "arch" : inputs.spec ? dcViewKind(inputs.spec) : "rack";
+    const override = inputs.lodOverrides?.get(o.id);
+    const resolved = resolveLod(hw, o.box, view, zooms.get(o.id) ?? 1);
+    const prev = floor.get(o.id);
+    const lod =
+      override ??
+      (hw.level !== "auto" || prev === undefined || LOD_RANK[resolved] >= LOD_RANK[prev]
+        ? resolved
+        : prev);
+    lods.set(o.id, lod);
+    if (lod === hw.lod) return o;
+    const parts = models.build({
+      type: hw.type,
+      box: o.box,
+      turned: hw.turned,
+      lod,
+      state: o.state,
+    });
+    if (parts === undefined) return o;
+    changed = true;
+    return { ...o, parts, hardware: { ...hw, lod } };
+  });
+  return { scene: changed ? { ...inputs.scene, objects } : inputs.scene, lods };
+}
+
+/**
+ * Builds the model. Hardware objects pick their level of detail from the zoom the renderer shows
+ * them at, which depends on the finished view box (itself dependent on the drawn parts), so a
+ * model with hardware is built again until the levels settle. Each object's level is a ratchet
+ * (far < near < open, never lowered within one build) and passes are compared by level, so the
+ * sum of levels strictly rises on every pass that continues: with N hardware objects and three
+ * levels the loop is capped at 2N + 2 iterations (it ends within 2N + 1), and in practice in two or three.
+ */
 export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
-  const { scene, theme, prefix } = inputs;
+  const hwObjects = inputs.scene.objects.filter((o) => o.hardware !== undefined);
+  const first = settle(inputs, hwObjects);
+  if (hwObjects.length === 0 || inputs.hardware === undefined) return first.built;
+  return guardBudget(inputs, hwObjects, first);
+}
+
+/**
+ * Is the model over budget? The layer count is a lower bound of the final SVG, so a model well
+ * under it is accepted without measuring; otherwise `measure` (the real animate + emit count)
+ * decides, falling back to the layer count when the caller gave none.
+ */
+function overBudget(inputs: ModelInputs, m: RenderModel): boolean {
+  const layers = countLayerElements(m.layers);
+  if (layers <= fastAcceptLimit(inputs.scene)) return false;
+  return (inputs.measure ? inputs.measure(m) : layers) > ELEMENT_BUDGET;
+}
+const LOWER: Readonly<Record<DetailLod, DetailLod>> = { open: "near", near: "far", far: "far" };
+
+/**
+ * Keeps a model within `ELEMENT_BUDGET`. While the layers (plus the emitter's overhead) are over,
+ * the first object of `stepDownOrder` still above `far` drops one level, by a `lodOverrides`
+ * entry (overrides beat the ratchet, so the step sticks) and the model is built again. A caller's
+ * override is only ever lowered, and only from the level the object resolved to. Deterministic
+ * for a given spec and scale; `-sNN` variants guard independently, each with its own `lodStep`,
+ * so they can settle on different levels from the main build.
+ */
+function guardBudget(
+  inputs: ModelInputs,
+  hwObjects: readonly SceneObject[],
+  first: Settled,
+): BuiltModel {
+  let over = overBudget(inputs, first.built.model);
+  if (!over) return first.built;
+  const overrides = new Map(inputs.lodOverrides);
+  const original = first.lods;
+  const touched: string[] = []; // ids in the order the guard first lowered them
+  let cur = first;
+  let still = false; // every object is at far and the model is still over
+  while (over) {
+    const id = stepDownOrder(
+      hwObjects.map((o) => ({
+        id: o.id,
+        frontTiles: o.box.size.x,
+        focus: inFocus(o.box, inputs.scene, inputs.lodStep),
+        lod: cur.lods.get(o.id) ?? "far",
+      })),
+    )[0];
+    if (id === undefined) {
+      still = true;
+      break;
+    }
+    overrides.set(id, LOWER[cur.lods.get(id) as DetailLod]);
+    if (!touched.includes(id)) touched.push(id);
+    cur = settle({ ...inputs, lodOverrides: overrides }, hwObjects);
+    over = overBudget(inputs, cur.built.model);
+  }
+  // nothing was lowered (every object was already far): `budget/elements` reports the overflow
+  if (touched.length === 0) return cur.built;
+  const steps = touched.map((id) => {
+    const was = original.get(id) as DetailLod;
+    return { id, was, now: cur.lods.get(id) as DetailLod };
+  });
+  // the guarded model is rebuilt by `withVariant` from the caller's inputs, not the guard's
+  registry.set(cur.built.model, inputs);
+  const list = steps.map((r) => `${r.id} ${r.was}\u2192${r.now}`).join(", ");
+  const warning: Diagnostic = {
+    severity: "warning",
+    code: "budget/detail",
+    path: "",
+    message: still
+      ? `Detail reduced to far; still over ${ELEMENT_BUDGET} elements: ${list}.`
+      : `Detail reduced to stay under ${ELEMENT_BUDGET} elements: ${list}.`,
+    params: { reduced: steps.map((r) => `${r.id}:${r.was}>${r.now}`).join(",") },
+  };
+  return { model: cur.built.model, diagnostics: [...cur.built.diagnostics, warning] };
+}
+
+type Settled = { built: BuiltModel; lods: Lods };
+
+/** One full build with the hardware levels settled (see `buildModelWithDiagnostics`). */
+function settle(inputs: ModelInputs, hwObjects: readonly SceneObject[]): Settled {
+  let built = buildPass(inputs, new Map(), new Map());
+  if (hwObjects.length === 0 || inputs.hardware === undefined) return built;
+  const cap = 2 * hwObjects.length + 2;
+  for (let pass = 0; pass < cap; pass++) {
+    const zooms = new Map(
+      hwObjects.map((o) => [o.id, lodZoom(built.built.model, o.box, inputs.lodStep)] as const),
+    );
+    const next = buildPass(inputs, zooms, built.lods);
+    const settled = [...next.lods].every(([id, l]) => built.lods.get(id) === l);
+    built = next;
+    if (settled) return built;
+  }
+  throw new Error("internal: hardware level of detail did not settle");
+}
+
+function buildPass(
+  inputs: ModelInputs,
+  zooms: ReadonlyMap<string, number>,
+  floor: Lods,
+): { built: BuiltModel; lods: Lods } {
+  const { theme, prefix } = inputs;
+  const { scene, lods } = withResolvedLods(inputs, zooms, floor);
   const projection = createProjection();
   const ids = createIds(prefix);
   const P = prefix;
@@ -544,15 +733,14 @@ export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
           faceNodes.push(wrap(part, drawTree(part, projection)));
           continue;
         }
-        // Drawn relative to the part's origin, so equal parts give equal bytes anywhere.
+        // Drawn relative to the part's origin, so equal parts give equal bytes anywhere: the
+        // offset is projected (and rounded) as a whole, not as a difference of rounded points.
         const at = projection.project(part.box.origin);
+        const o = part.box.origin;
         const local: Projection = {
           tileWidth: projection.tileWidth,
           zScale: projection.zScale,
-          project: (p) => {
-            const q = projection.project(p);
-            return { x: round2(q.x - at.x), y: round2(q.y - at.y) };
-          },
+          project: (p) => projection.project({ x: p.x - o.x, y: p.y - o.y, z: p.z - o.z }),
         };
         const drawn = drawTree(part, local);
         if (drawn.some(hasId)) {
@@ -589,7 +777,8 @@ export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
     // Icon: upright, flat, centered at the projected anchor (never skewed onto a face).
     const iconNodes: SvgNode[] = [];
     let aboveTop = bbox.y; // top of the solid or of its floating icon plate
-    if (o.icon) {
+    // a hardware model draws the icon plate only at its far level
+    if (o.icon && (o.hardware === undefined || o.hardware.lod === "far")) {
       const resolved = inputs.icons?.resolve(o.icon.ref);
       let def: SvgNode | undefined;
       if (resolved && !iconRefs.has(resolved.ref)) {
@@ -1289,7 +1478,7 @@ export function buildModelWithDiagnostics(inputs: ModelInputs): BuiltModel {
   };
   registry.set(model, inputs);
   if (asmBuild?.place !== undefined) placers.set(model, runPlace);
-  return { model, diagnostics };
+  return { built: { model, diagnostics }, lods };
 }
 
 /** Re-runs the callout placement of a built model (it is idempotent; for tests). */

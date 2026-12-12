@@ -266,10 +266,10 @@ describe("D-4a: a targeted rack keeps its 1.1 look at rest", () => {
         n.path === path ? n : n.children.map(walk).find((x) => x !== undefined);
       return walk(leaves.root);
     };
-    const chassis = find("rack-a1/gpu/chassis")!;
-    const front = find("rack-a1/gpu/front")!;
-    // the chassis ends where the grille starts
-    expect(chassis.local.origin.y + chassis.local.size.y).toBeCloseTo(front.local.origin.y, 6);
+    // the gpu node is now its model, flush: the body ends where the intake vent starts
+    const body = find("rack-a1/gpu/body")!;
+    const intake = find("rack-a1/gpu/intake")!;
+    expect(body.local.origin.y + body.local.size.y).toBeCloseTo(intake.local.origin.y, 6);
   }, 120000);
 });
 

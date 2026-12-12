@@ -1,5 +1,8 @@
 import type {
   Box3,
+  SceneAssemblyNode,
+  SceneGraph,
+  ScenePart,
   FaceFeature,
   HardwareMaterial,
   Projection,
@@ -79,4 +82,29 @@ export function hardwareDecor(
   }
   for (const r of runs) out.push(h("path", { class: r.cls, d: r.d.join(" ") }));
   return out;
+}
+
+/**
+ * True when the scene holds any content that can draw a hardware class (`-h-`, `-hf-`, `-hl-`):
+ * an object with `hardware`, a scene part (or child) with `material`, or an assembly primitive
+ * with `material`. It decides whether `theme.hardware` enters the id prefix hash, so it must be
+ * a superset of what the emit stage's `usesHardware` finds in the drawn classes: under-hashing
+ * lets two pages share an id prefix while their hardware tones differ; over-hashing only
+ * changes an id.
+ * @internal
+ */
+export function mayDrawHardware(scene: SceneGraph): boolean {
+  const hasMaterial = (p: ScenePart): boolean =>
+    p.material !== undefined || (p.children ?? []).some((c) => c.material !== undefined);
+  if (scene.objects.some((o) => o.hardware !== undefined || (o.parts ?? []).some(hasMaterial))) {
+    return true;
+  }
+  const walk = (n: SceneAssemblyNode): boolean =>
+    (n.geometry?.primitives ?? []).some((p) => p.material !== undefined) || n.children.some(walk);
+  // Close-up instances are not in `assemblies` (contracts/assembly.ts); `views` only re-rotate them.
+  const all = [
+    ...(scene.assemblies?.assemblies ?? []),
+    ...(scene.assemblies?.levels ?? []).flatMap((l) => (l.assembly ? [l.assembly] : [])),
+  ];
+  return all.some((a) => walk(a.root));
 }
