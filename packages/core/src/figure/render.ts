@@ -1,6 +1,7 @@
 import type {
   DcPack,
   Diagnostic,
+  FigureBuild,
   FontMode,
   OutputKind,
   RenderOutput,
@@ -11,6 +12,7 @@ import type {
 } from "../contracts/index.js";
 import type { PlatformCosmoSpec } from "../schema/types.gen.js";
 import { countElements } from "../emit/index.js";
+import { MAX_FRAME_BYTES } from "../export/index.js";
 import { fontAssets, subsetWoff2Base64 } from "../text/index.js";
 import { CARD_CSS, cardSvg } from "./card.js";
 import { figureSvg } from "./kit/iso-kit.js";
@@ -57,6 +59,8 @@ export interface DeviceRenderInput {
   readonly spec: PlatformCosmoSpec;
   readonly dc: DcPack;
   readonly theme: ThemeTokens;
+  /** The paired dark theme for `prefers-color-scheme: dark` (SVG only; the raster uses `theme`). */
+  readonly darkTheme?: ThemeTokens;
   readonly prefix: string;
   readonly font: FontMode;
   readonly name: string;
@@ -90,17 +94,24 @@ export function inlineAnatomyVars(svg: string, declarations: string): string {
   return out;
 }
 
-/** The figure SVG: card, stylesheet, back, then the items in order, themed and id-prefixed. */
+/** Build the figure once; every output of a render call is drawn from this one build. */
+export function buildFigure(spec: PlatformCosmoSpec, dc: DcPack): FigureBuild {
+  const resolved = resolveDevice(spec, dc);
+  if (resolved === undefined) throw new Error("device: the figure is not registered");
+  return resolved.def.build({ pose: resolved.pose });
+}
+
+/**
+ * The figure SVG: card, stylesheet, back, then the items in order, themed and id-prefixed.
+ * A `darkTheme` adds its `--anatomy-*` set under `@media (prefers-color-scheme: dark)`, scoped to the root id.
+ */
 export function figureDocument(
-  spec: PlatformCosmoSpec,
-  dc: DcPack,
+  b: FigureBuild,
   theme: ThemeTokens,
   prefix: string,
   font: FontMode,
+  darkTheme?: ThemeTokens,
 ): string {
-  const resolved = resolveDevice(spec, dc);
-  if (resolved === undefined) throw new Error("device: the figure is not registered");
-  const b = resolved.def.build({ pose: resolved.pose });
   const items = b.items
     .map((i) => `<g class="it" data-name="${esc(i.name)}">${i.svg}</g>`)
     .join("");
@@ -115,6 +126,9 @@ export function figureDocument(
   const css = [
     faces,
     `#${prefix}{${themeVars(theme, embed ? embedFamily : undefined)}}`,
+    darkTheme === undefined
+      ? ""
+      : `@media (prefers-color-scheme: dark){#${prefix}{${themeVars(darkTheme, embed ? embedFamily : undefined)}}}`,
     scopeCss([ISO_CSS.trim(), CARD_CSS, b.css].join("\n"), prefix),
   ]
     .filter((s) => s !== "")
@@ -147,37 +161,69 @@ export async function renderDevice(i: DeviceRenderInput): Promise<RenderResult> 
         code: "device/output-unsupported",
         path: "/device",
         message: `The "${k}" output is not available for a device figure`,
-        suggestion: "A device figure renders as an SVG: use the animated or static output",
+        suggestion: "A device figure renders as an SVG or PNG: use the animated, static or png output",
         params: { output: k },
       })),
     ]);
   }
-  const svg = figureDocument(i.spec, i.dc, i.theme, i.prefix, i.font);
+  const build = buildFigure(i.spec, i.dc);
+  const svg = figureDocument(build, i.theme, i.prefix, i.font, i.darkTheme);
   const diagnostics: Diagnostic[] = [...i.diagnostics];
   const outputs: RenderOutput[] = [];
   for (const kind of i.kinds) {
     if (kind === "png") {
       // A figure has one frame: step 0 or none is that frame, a later step is ignored with a warning.
       const step = i.png?.step;
-      if (step !== undefined && step > 0) {
+      const time = i.png?.time;
+      for (const [key, v] of [
+        ["step", step],
+        ["time", time],
+      ] as const) {
+        if (v !== undefined && v > 0) {
+          diagnostics.push({
+            severity: "warning",
+            code: "device/png-step-ignored",
+            path: `/png/${key}`,
+            message: `png.${key} ${v} is ignored: a device figure has a single frame (png.step and png.time have no effect).`,
+            suggestion: `Omit png.${key}.`,
+          });
+        }
+      }
+      const scale = i.png?.scale ?? 2;
+      const w = Math.ceil(build.width * scale);
+      const h = Math.ceil(build.height * scale);
+      if (w * h * 4 > MAX_FRAME_BYTES) {
         diagnostics.push({
-          severity: "warning",
-          code: "device/png-step-ignored",
-          path: "/png/step",
-          message: `png.step ${step} is ignored: a device figure has a single frame.`,
-          suggestion: "Omit png.step.",
+          severity: "error",
+          code: "export/too-large",
+          path: "",
+          message: `png output frames would be ${w}x${h} pixels (${Math.ceil((w * h * 4) / 1024 ** 2)} MiB each), over the 256 MiB per-frame limit.`,
+          suggestion: "Use a smaller --scale.",
+          params: { kind: "png", frames: 1, width: w, height: h },
         });
+        continue;
       }
       try {
         // Raster target: no web fonts, no custom properties (resvg resolves neither).
         const raster = inlineAnatomyVars(
-          figureDocument(i.spec, i.dc, i.theme, i.prefix, "system"),
+          figureDocument(build, i.theme, i.prefix, "system"),
           themeVars(i.theme),
         );
-        const data = await i.rasterize(raster, {
-          scale: i.png?.scale ?? 2,
-          fonts: fontAssets(),
-        });
+        const left = [...new Set(raster.match(/var\(\s*--[A-Za-z0-9-]+/g) ?? [])].map((m) =>
+          m.replace(/var\(\s*/, ""),
+        );
+        if (left.length > 0) {
+          diagnostics.push({
+            severity: "error",
+            code: "device/raster-vars",
+            path: "/device",
+            message: `The png output could not resolve custom properties: ${left.join(", ")}.`,
+            suggestion: "Flatten nested var() fallbacks in the figure's CSS.",
+            params: { vars: left },
+          });
+          continue;
+        }
+        const data = await i.rasterize(raster, { scale, fonts: fontAssets() });
         outputs.push({ kind, path: `${i.name}.png`, mime: "image/png", data });
       } catch (e) {
         diagnostics.push({

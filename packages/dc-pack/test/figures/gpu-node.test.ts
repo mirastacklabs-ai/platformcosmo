@@ -56,7 +56,7 @@ describe("gpu-node figure vs the original build", () => {
 
 describe("gpu-node audit", () => {
   it("equals the reference report with no failures and the reference counts", () => {
-    const { R, P } = gpuNodeScene();
+    const { R, P, CABLES } = gpuNodeScene();
     const report = anatomyKit.audit.audit(R, P, {});
     expect(exact(report)).toStrictEqual(reference.report);
     expect(anatomyKit.audit.failures(report)).toBe(0);
@@ -64,5 +64,6 @@ describe("gpu-node audit", () => {
     expect(R.items.length).toBe(reference.counts.items);
     expect(R.solids.length).toBe(reference.counts.solids);
     expect(R.tubes.length).toBe(reference.counts.tubes);
+    expect(CABLES.length).toBe(reference.counts.cables);
   }, 60_000);
 });

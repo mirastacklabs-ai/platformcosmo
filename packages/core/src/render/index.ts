@@ -314,6 +314,7 @@ export function createRender(deps: RenderDeps): RenderFn {
           spec: parsed,
           dc: options.dc,
           theme,
+          ...(darkTheme ? { darkTheme } : {}),
           prefix,
           font,
           name: options.name ?? "diagram",

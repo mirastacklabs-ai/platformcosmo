@@ -15,7 +15,16 @@ import { themeVars } from "../../src/figure/theme.js";
 import { validateSpec } from "../../src/schema/index.js";
 import { fixtureTheme } from "../fixtures/theme.js";
 import fixtures from "./kit-fixtures.json" with { type: "json" };
-import { calls, deviceSpec, stubPack } from "./stub.js";
+import type { DcPack, FigureBuild, FigureDef } from "../../src/contracts/index.js";
+import { calls, deviceSpec, stubDef, stubPack } from "./stub.js";
+
+/** A pack serving one stub-box variant, for tests that change what `build` returns. */
+const packOf = (def: FigureDef): DcPack =>
+  ({
+    figures: { get: (t: string) => (t === def.type ? def : undefined), types: () => [def.type] },
+  }) as unknown as DcPack;
+const variant = (over: (b: FigureBuild) => Partial<FigureBuild>): DcPack =>
+  packOf({ ...stubDef, build: (ctx) => ({ ...stubDef.build(ctx), ...over(stubDef.build(ctx)) }) });
 
 const codes = (spec: unknown, dc: typeof stubPack | undefined = stubPack) =>
   validate(spec, dc ? { dc } : {}).diagnostics.map((d) => `${d.severity}:${d.code}@${d.path}`);
@@ -203,6 +212,17 @@ describe("device render", () => {
     expect(esc('a"b<c')).toBe("a&quot;b&lt;c");
   });
 
+  const svgOfWith = async (o: Record<string, unknown>) => {
+    const r = await render(deviceSpec(), {
+      dc: stubPack,
+      font: "system",
+      idPrefix: "pc-test",
+      ...o,
+    } as never);
+    expect(r.diagnostics).toEqual([]);
+    return r.outputs[0]!.data as string;
+  };
+
   test("deterministic: same spec and options, same bytes", async () => {
     expect(await svgOf(dark, "embed")).toBe(await svgOf(dark, "embed"));
     expect(await svgOf(light)).toBe(await svgOf(light));
@@ -235,7 +255,31 @@ describe("device render", () => {
       expect(r.outputs).toEqual([]);
       expect(r.diagnostics.map((d) => d.code)).toEqual(["device/output-unsupported"]);
       expect(r.diagnostics[0]!.message).toContain(`"${kind}"`);
+      expect(r.diagnostics[0]!.suggestion).toContain("animated, static or png");
     }
+  });
+
+  test("dark pairing: a light spec carries the dark pair's set in a scoped media block", async () => {
+    const pair = fixtureTheme("dark", true);
+    const svg = await svgOfWith({ theme: light, darkTheme: pair });
+    const m = /@media \(prefers-color-scheme: dark\)\{#pc-test\{([^}]*)\}\}/.exec(svg);
+    expect(m).not.toBeNull();
+    expect(m![1]).toContain(`--anatomy-card:${pair.background}`);
+    // font embedding keeps the scoped mono face first in the dark set too
+    const embedded = await svgOfWith({ theme: light, darkTheme: pair, font: "embed" });
+    expect(embedded).toMatch(/prefers-color-scheme: dark\)\{#pc-test\{[^}]*--anatomy-mono:"pc-test-mono"/);
+  });
+
+  test("dark pairing: darkTheme null, or a dark spec, has no media block; the registry pairs light with dark", async () => {
+    expect(await svgOfWith({ theme: light, darkTheme: null })).not.toContain("prefers-color-scheme");
+    expect(await svgOfWith({ theme: dark })).not.toContain("prefers-color-scheme");
+    const themes = {
+      get: (id: string) => (id === "dark" ? dark : id === "light" ? light : undefined),
+      list: () => ["dark", "light"],
+    };
+    const paired = await svgOfWith({ theme: light, themes });
+    expect(paired).toContain(`--anatomy-card:${dark.background}`);
+    expect(paired).toContain("prefers-color-scheme: dark");
   });
 
   test("png: a PNG of the right size; the SVG it rasterises has no custom properties", async () => {
@@ -279,6 +323,92 @@ describe("device render", () => {
     ]);
     const view = new DataView((r.outputs[0]!.data as Uint8Array).buffer);
     expect([view.getUint32(16), view.getUint32(20)]).toEqual([480, 320]);
+  });
+
+  test("png.time is ignored with the same warning", async () => {
+    const r = await render(deviceSpec(), {
+      dc: stubPack,
+      theme: dark,
+      font: "system",
+      outputs: ["png"],
+      png: { time: 1.5 },
+    });
+    expect(r.diagnostics.map((d) => `${d.severity}:${d.code}@${d.path}`)).toEqual([
+      "warning:device/png-step-ignored@/png/time",
+    ]);
+    expect(r.diagnostics[0]!.message).toContain("png.time");
+  });
+
+  test("png over the frame limit is export/too-large, with no rasterise", async () => {
+    let rasterised = 0;
+    const r = await createRender({
+      validate,
+      buildScene,
+      createAnimator,
+      exportOutputs,
+      rasterize: (svg, o) => {
+        rasterised++;
+        return rasterize(svg, o);
+      },
+      emit,
+      optimize,
+    })(deviceSpec(), {
+      dc: variant(() => ({ width: 20000, height: 20000 })),
+      theme: dark,
+      font: "system",
+      outputs: ["png"],
+    });
+    expect(rasterised).toBe(0);
+    expect(r.outputs).toEqual([]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["export/too-large"]);
+  });
+
+  test("a custom property that cannot be resolved for the raster is device/raster-vars", async () => {
+    let chain = "red";
+    for (let n = 8; n >= 1; n--) chain = `var(--nest${n},${chain})`;
+    const r = await render(deviceSpec(), {
+      dc: variant((b) => ({ css: `${b.css}\n.stub-bench{fill:${chain}}` })),
+      theme: dark,
+      font: "system",
+      outputs: ["png"],
+    });
+    expect(r.outputs).toEqual([]);
+    const d = r.diagnostics.find((x) => x.code === "device/raster-vars");
+    expect(d?.severity).toBe("error");
+    expect(d?.message).toContain("--nest");
+  });
+
+  test("the figure is built once per render, for svg and png alike", async () => {
+    calls.length = 0;
+    const r = await render(deviceSpec(), {
+      dc: stubPack,
+      theme: dark,
+      font: "system",
+      outputs: ["animated", "png"],
+    });
+    expect(r.diagnostics).toEqual([]);
+    expect(r.outputs.map((o) => o.kind)).toEqual(["animated", "png"]);
+    expect(calls).toHaveLength(1);
+  });
+
+  test("a light-theme png has no custom properties and the light background", async () => {
+    const seen: string[] = [];
+    const r = await createRender({
+      validate,
+      buildScene,
+      createAnimator,
+      exportOutputs,
+      rasterize: (svg, o) => {
+        seen.push(svg);
+        return rasterize(svg, o);
+      },
+      emit,
+      optimize,
+    })(deviceSpec(), { dc: stubPack, theme: light, font: "embed", outputs: ["png"] });
+    expect(r.diagnostics).toEqual([]);
+    expect(seen[0]).not.toContain("var(");
+    expect(seen[0]).toContain(`fill:${light.background}`);
+    expect(seen[0]).not.toContain("prefers-color-scheme");
   });
 
   test("other canvas keys are ignored", async () => {
