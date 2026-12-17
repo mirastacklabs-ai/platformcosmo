@@ -1,8 +1,8 @@
 # Handoff
 
-Start here. Read this file, `PROGRESS.md`, `DECISIONS.md` (D1–D88 on main; D89 on the PR4 branch),
-`CLAUDE.md` (commands) and `docs/design/hardware-detail-plan.md` (the milestone in progress). Last
-updated 2026-12-11 (hardware detail PR4 paused at Task 17).
+Start here. Read this file, `PROGRESS.md`, `DECISIONS.md` (D1–D89), `CLAUDE.md` (commands) and
+`docs/design/anatomy-port.md` (the work in progress). Last updated 2026-12-17 (anatomy port paused at the
+owner's verdict on PR #170).
 
 ## State of main
 
@@ -21,76 +21,64 @@ updated 2026-12-11 (hardware detail PR4 paused at Task 17).
   never rerun tests on code that already passed. The owner OK'd merging PRs.
 - 2026-12-06 maintenance: lockfile repair, Dependabot grouping and the minimatch override for
   GHSA-3924-r96c-gp9w (#155–#158). Strict branch protection is on (branches must be up to date).
-  There were 0 open Dependabot alerts at that point.
-- Hardware detail milestone (see the section below): PR1–PR3 merged (#159 design, #160, #162, #163).
-  PR4 is in progress on `feat/hardware-detail-pr4`.
-- Workspace: no open PRs. Branches are `main` and `feat/hardware-detail-pr4` (local and remote).
-  No extra worktrees, no containers.
-
-## Next session
-
-1. Resume the hardware detail milestone at Task 17 (see the section below). Release work waits
-   until the milestone ships (PR6 holds the changeset).
-2. Releases publish through npm trusted publishing (no npm token) with `changesets/action` v2. The
-   version PR still needs a close and reopen to start CI (checklist, gap 1). Release runs queue one at a
-   time, so a stale run waiting for approval blocks the next: approve or reject it. npm shows a new
-   version's metadata and tarballs a few minutes after publish: wait before an install smoke test.
-   Dependabot groups action updates into one PR and holds `@types/node` at 22.x (engines >=22.12).
-3. Then, only if the owner asks, the backlog below. Nothing in it blocks a release.
+- Hardware detail PR1–PR4 merged (#160, #162, #163, #165; PR4 cut short at Task 19). The anatomy port
+  plan is merged (#167).
 
 ## Open PRs
 
-None. PR4's branch is pushed without a PR.
+- **#170 `feat/anatomy-port`**: device figures ported from the anatomy kit (see below). Every check was
+  green except `browser-check`, which was still running when the work paused. **Merge waits for the owner's
+  verdict** on the GPU node side-by-side and the six-theme sheet (asked, not yet answered).
+- **#168, #169**: Dependabot (fflate 0.8.4; the dev-dependencies group). Not looked at yet.
+- This handoff update is its own docs-only PR (pushing docs to #170 would rerun its full CI).
 
-## Hardware detail milestone (anatomy parity, Milestone 1)
+## Next session
+
+1. Check #170's checks (`gh pr checks 170`). If `browser-check` failed on WebKit `dc-hall.svg reduced
+motion is static`, it is a known flake (it hit #167's docs-only run on 2026-12-12 and passed on rerun):
+   rerun the failed job only. Ask the owner for the verdict; merge #170 only after an OK.
+2. Then the next devices, one PR each, the same way (see below).
+3. Dependabot #168/#169 if the owner says yes. Releases: trusted publishing with `changesets/action` v2
+   (the version PR needs a close and reopen to start CI; checklist, gap 1). #170 carries a minor changeset.
+
+## Anatomy port (device figures)
 
 **Why:** a user said platformcosmo's server and GPU-node renderings are far plainer than the anatomy
-skill's. The owner chose these, on 2026-12-06:
+skill's. On 2026-12-17 the owner decided: **port anatomy (MIT) into platformcosmo**, don't reinvent it.
+That replaced the 26-task device-figures engine plan; the owner called it over-engineering. The hardware
+detail plan (`docs/design/hardware-detail-plan.md`) is stopped after PR4; its PR5–PR6 are not planned to resume.
 
-- the detail goes in the engine;
-- hardware types come first;
-- all three looks ship (light/dark colour, `ink`, `paper`);
-- `server` without an icon draws as a rack server;
-- the rack frame gets a model;
-- the work is executed subagent-driven.
+Plan: `docs/design/anatomy-port.md` (4 tasks, all done on #170). What #170 ships:
 
-Spec: `docs/design/hardware-detail.md`. Plan: `docs/design/hardware-detail-plan.md` (33 tasks in
-6 PRs; checkboxes track committed work).
+- `packages/core/src/figure/kit/`: TypeScript ports of anatomy's `iso-kit`, `lathe`, `tube` and `audit`, with
+  `/*! */` MIT headers. `test/figure/kit-parity.test.ts` replays fixtures recorded from the original `.mjs`
+  files with exact equality (NaN, ±Infinity, -0 and undefined tagged).
+- Schema 1.4.0: a top-level `device: { type, pose? }`. Only `$schema`, `meta` and `canvas` may sit beside it
+  (enforced by `dependentSchemas`, reported as `device/exclusive`). Other errors: `device/unknown-type`,
+  `device/unknown-pose`, `device/no-poses`, `device/output-unsupported` (svg and png only), `device/raster-vars`,
+  and the warning `device/png-step-ignored`.
+- Core renders the card (Fig, title, hint, readout) and the ported `ISO_CSS`, scoped under the root id.
+  Theme variables map from the platformcosmo theme (`figure/theme.ts`, one table; blueprint is tone-on-tone),
+  with dark-mode pairing like diagrams. PNG output resolves the `--anatomy-*` variables before resvg.
+- Pack contract: `DcPack.devices` (a `DeviceFigureRegistry`, types in `contracts/device-figure.ts`).
+- `packages/dc-pack/src/figures/gpu-node.ts`: the 4U 8-GPU node, ported from the anatomy-built reference.
+  `test/figures/gpu-node.test.ts` proves exact parity with the original build: 301 items by name, order and
+  sha256, and an identical audit report with 0 failures.
+- Example `examples/gpu-node.cosmo.json`, its gallery files and visual golden. Every other gallery file and
+  golden is byte-identical. Plugin bundle guard: 6,490,000 bytes (bundle 6,400,642).
+- The licence chain: `LICENSES/anatomy.txt` (copied into core and dc-pack `dist/LICENSES`), NOTICE and
+  `plugin/THIRD_PARTY_NOTICES.md`.
 
-- **Merged:**
-  - PR1 #160: hardware theme tokens (D88) and the `ink` and `paper` themes (schema 1.3.0).
-  - PR2 #162: face features, four-tone shading, the craft lint.
-  - PR3 #163: fin blocks, plus `<use>` sharing of identical sub-assemblies.
-- **PR4, on `feat/hardware-detail-pr4`, pushed, no PR:**
-  - Done and reviewed:
-    - T13: model contract (D89) and one hash predicate.
-    - T14: LOD in tile units.
-    - T15: dc-pack model kit and far models.
-    - T15b: a core fix so face features follow quarter-turned assembly frames.
-    - T16: GPU node model at near and open.
-    - A core fix so identical shared parts get one def (a00e1e4).
-  - **Task 17 is a WIP commit** (`wip(core): architecture GPU nodes draw the hardware model`), stopped
-    before verification. Its implementer reported green, but nothing has confirmed that.
-- **Resume Task 17:**
-  1. Run its tests, `budgets.test.ts`, and the core and dc-pack suites.
-  2. Check `scripts/pc run check:gallery`: only `gpu-inference-cluster` may change.
-  3. Render one `"size": "lg"` gpu node and confirm by eye that the fan wall shows the accent
-     (subject) colour.
-  4. Replace the WIP with the real commit. The remote branch then needs a force-with-lease: ask the
-     owner first.
-  5. Continue at Task 18.
-- **Rulings that change scope:**
-  - An architecture node draws the model only when its type's model has a `near` level. Today that
-    means `gpu` and `inference-server`; `server`, `switch` and `storage` switch over in Tasks 20–22,
-    which regenerate `cdn-cache` and `load-balancing`.
-  - A part with `children` is a group that draws nothing itself.
-  - Status LEDs never sit inside a shared sub-assembly.
-  - Fans and rotors are drawn as `grille-round` features.
-  - LOD uses the zoom the renderer actually applies.
-- **Carried into Task 18:** add a DC-scene test with shared parts across the floor, static and
-  object layers and window copies.
-- **Budget watch:** `gpu-inference-cluster` grows from about 46 KB to about 134 KB (limit 150 KB)
-  in the Task 17 WIP.
+**Next devices:** build each figure with the anatomy skill (as for the GPU node: reference in the
+git-ignored `.superpowers/sdd/anatomy-ref/<device>/`), port it into `packages/dc-pack/src/figures/`, and add
+the same reference-parity test. One PR per device (rack server, switch, storage, PDU, UPS…), about 1–2 h each;
+the owner judges each before merge. Story close-ups (a `device` inside a storyboard) come after.
+
+**Ledger** (git-ignored, local): `.superpowers/sdd/anatomy-port/progress.md`, with every ruling, plus
+briefs, reports and the theme contact sheet (`themes/sheet.png`).
+
+**Parked:** typing pass on the ported kit (`Any` aliases) and `@ts-nocheck` on `gpu-node.ts`; both are
+pinned by the parity tests.
 
 ## Backlog (from the orchestrator's `followups.md`, not blocking)
 
