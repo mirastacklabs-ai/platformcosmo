@@ -298,7 +298,8 @@ function notices() {
 // D-1 on top of D-2a; 5,382,188 with the brand fonts before those). The guard sits about 1.3%
 // above, so any growth needs a decision: raise it only with a PR note that lists what grew and why.
 // D-4b: +119 KB for the embedded rover examples (the booklet storyboard carries inline PNGs).
-const MAX_BUNDLE_BYTES = 6_350_000;
+// Anatomy port: +129 KB (6,270,817 to 6,399,951) for the figure kit, the GPU node figure and its example.
+const MAX_BUNDLE_BYTES = 6_450_000;
 if (Buffer.byteLength(out) > MAX_BUNDLE_BYTES) {
   console.error(
     `plugin/bin/pcosmo.mjs is ${Buffer.byteLength(out)} bytes, over the ${MAX_BUNDLE_BYTES} guard; check for an accidental dependency or asset.`,
