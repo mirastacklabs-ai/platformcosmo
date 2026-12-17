@@ -11,19 +11,20 @@ import { buildScene } from "../../src/scene/index.js";
 import { ISO_CSS } from "../../src/figure/kit/iso-css.js";
 import * as kit from "../../src/figure/kit/index.js";
 import { esc } from "../../src/figure/esc.js";
-import { themeVars } from "../../src/figure/theme.js";
+import { ANATOMY_DARK, ANATOMY_LIGHT, themeVars } from "../../src/figure/theme.js";
+import { themeRegistry } from "../../../themes/src/index.js";
 import { validateSpec } from "../../src/schema/index.js";
 import { fixtureTheme } from "../fixtures/theme.js";
 import fixtures from "./kit-fixtures.json" with { type: "json" };
-import type { DcPack, FigureBuild, FigureDef } from "../../src/contracts/index.js";
+import type { DcPack, DeviceFigureBuild, DeviceFigureDef } from "../../src/contracts/index.js";
 import { calls, deviceSpec, stubDef, stubPack } from "./stub.js";
 
 /** A pack serving one stub-box variant, for tests that change what `build` returns. */
-const packOf = (def: FigureDef): DcPack =>
+const packOf = (def: DeviceFigureDef): DcPack =>
   ({
-    figures: { get: (t: string) => (t === def.type ? def : undefined), types: () => [def.type] },
+    devices: { get: (t: string) => (t === def.type ? def : undefined), types: () => [def.type] },
   }) as unknown as DcPack;
-const variant = (over: (b: FigureBuild) => Partial<FigureBuild>): DcPack =>
+const variant = (over: (b: DeviceFigureBuild) => Partial<DeviceFigureBuild>): DcPack =>
   packOf({ ...stubDef, build: (ctx) => ({ ...stubDef.build(ctx), ...over(stubDef.build(ctx)) }) });
 
 const codes = (spec: unknown, dc: typeof stubPack | undefined = stubPack) =>
@@ -97,7 +98,7 @@ describe("device validation", () => {
 
   test("a figure with no poses is an error", () => {
     const none = {
-      figures: { get: () => ({ type: "x", poses: [], build: () => ({}) }), types: () => ["x"] },
+      devices: { get: () => ({ type: "x", poses: [], build: () => ({}) }), types: () => ["x"] },
     } as never;
     expect(
       validate(deviceSpec({ type: "x" }), { dc: none }).diagnostics.map((d) => d.code),
@@ -105,7 +106,7 @@ describe("device validation", () => {
   });
 
   test("an empty registry says so", () => {
-    const empty = { figures: { get: () => undefined, types: () => [] } } as never;
+    const empty = { devices: { get: () => undefined, types: () => [] } } as never;
     const d = validate(deviceSpec(), { dc: empty }).diagnostics;
     expect(d[0]!.message).toContain("none");
   });
@@ -175,6 +176,41 @@ describe("device render", () => {
     expect(l).toContain(`--anatomy-muted:${light.text.secondary}`);
     expect(l).toContain(`--anatomy-mono:${light.font.mono}`);
     expect(l).toContain(`--anatomy-page:${light.background}`);
+  });
+
+  test("the five neutral themes keep anatomy's own set; blueprint carries its hue", () => {
+    const own = (t: typeof dark): string => {
+      const base = t.colorScheme === "dark" ? ANATOMY_DARK : ANATOMY_LIGHT;
+      const v: Record<string, string> = {
+        ...base,
+        card: t.background,
+        paper: t.background,
+        page: t.background,
+        text: t.text.primary,
+        muted: t.text.secondary,
+        mono: t.font.mono ?? t.font.family,
+      };
+      return Object.entries(v)
+        .map(([k, x]) => `--anatomy-${k}:${x}`)
+        .join(";");
+    };
+    for (const id of ["light", "dark", "mono", "ink", "paper"]) {
+      const t = themeRegistry.get(id)!;
+      expect(themeVars(t), id).toBe(own(t));
+    }
+    const bp = themeRegistry.get("blueprint")!;
+    const vars = Object.fromEntries(
+      themeVars(bp)
+        .split(";")
+        .map((d) => d.replace("--anatomy-", "").split(/:(.*)/s).slice(0, 2)),
+    ) as Record<string, string>;
+    const ch = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    for (const k of ["face", "shade-0", "shade-3", "lo", "mid", "hi", "halo"]) {
+      const [r, , b] = ch(vars[k]!);
+      expect(b, k).toBeGreaterThan(r!); // blue-tinted, not neutral grey
+    }
+    expect(vars["hi"]).not.toBe(ANATOMY_DARK["hi"]);
+    expect(vars["lit"]).toBe(ANATOMY_DARK["lit"]);
   });
 
   test("mono falls back to the display family when the theme has none", () => {
@@ -284,6 +320,26 @@ describe("device render", () => {
     const paired = await svgOfWith({ theme: light, themes });
     expect(paired).toContain(`--anatomy-card:${dark.background}`);
     expect(paired).toContain("prefers-color-scheme: dark");
+  });
+
+  test("the default id prefix follows the dark pair: default pairing and darkTheme null differ", async () => {
+    const themes = {
+      get: (id: string) => (id === "dark" ? dark : id === "light" ? light : undefined),
+      list: () => ["dark", "light"],
+    };
+    const idOf = async (o: Record<string, unknown>) => {
+      const r = await render(deviceSpec(), {
+        dc: stubPack,
+        theme: light,
+        font: "system",
+        ...o,
+      } as never);
+      return /<svg id="([^"]+)"/.exec(r.outputs[0]!.data as string)![1];
+    };
+    const paired = await idOf({ themes });
+    const optedOut = await idOf({ themes, darkTheme: null });
+    expect(paired).toMatch(/^pc-/);
+    expect(paired).not.toBe(optedOut);
   });
 
   test("png: a PNG of the right size; the SVG it rasterises has no custom properties", async () => {

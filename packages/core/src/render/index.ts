@@ -306,6 +306,7 @@ export function createRender(deps: RenderDeps): RenderFn {
           options.idPrefix ??
           defaultIdPrefix(spec, {
             theme,
+            ...(darkTheme ? { darkTheme } : {}),
             font,
             speed: options.speed ?? 1,
             optimize: options.optimize !== false,

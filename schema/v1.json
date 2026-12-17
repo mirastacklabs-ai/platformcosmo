@@ -234,7 +234,7 @@
           "description": "Pose of the figure, e.g. open. Omitted: the figure's first pose."
         }
       },
-      "description": "A single device drawn as a framed isometric figure with a title card (schema 1.4.0). Exclusive with nodes, racks, equipment, assemblies, storyboards and figures."
+      "description": "A single device drawn as a framed isometric figure with a title card (schema 1.4.0). Only `$schema`, `meta` and `canvas` may appear beside it."
     }
   },
   "$defs": {

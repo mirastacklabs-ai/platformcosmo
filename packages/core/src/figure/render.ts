@@ -1,7 +1,7 @@
 import type {
   DcPack,
   Diagnostic,
-  FigureBuild,
+  DeviceFigureBuild,
   FontMode,
   OutputKind,
   RenderOutput,
@@ -95,7 +95,7 @@ export function inlineAnatomyVars(svg: string, declarations: string): string {
 }
 
 /** Build the figure once; every output of a render call is drawn from this one build. */
-export function buildFigure(spec: PlatformCosmoSpec, dc: DcPack): FigureBuild {
+export function buildFigure(spec: PlatformCosmoSpec, dc: DcPack): DeviceFigureBuild {
   const resolved = resolveDevice(spec, dc);
   if (resolved === undefined) throw new Error("device: the figure is not registered");
   return resolved.def.build({ pose: resolved.pose });
@@ -106,7 +106,7 @@ export function buildFigure(spec: PlatformCosmoSpec, dc: DcPack): FigureBuild {
  * A `darkTheme` adds its `--anatomy-*` set under `@media (prefers-color-scheme: dark)`, scoped to the root id.
  */
 export function figureDocument(
-  b: FigureBuild,
+  b: DeviceFigureBuild,
   theme: ThemeTokens,
   prefix: string,
   font: FontMode,
