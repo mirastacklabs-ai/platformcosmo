@@ -9,6 +9,7 @@ export type * from "./scene.js";
 export type * from "./theme.js";
 export type * from "./icons.js";
 export type * from "./dc.js";
+export type * from "./device-figure.js";
 export type * from "./render.js";
 export type * from "./assembly.js";
 export type * from "./hardware.js";

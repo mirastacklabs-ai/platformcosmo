@@ -14,6 +14,9 @@ device height), `label`, `state`. Slots must not overlap and must fit the rack.
 Slot types: `server-1u`, `server-2u`, `server-4u`, `blade-chassis`, `gpu-node`, `switch-tor`, `switch-leaf`,
 `switch-spine`, `patch-panel`, `storage-shelf`, `storage-flash`, `storage-jbod`, `pdu-1u`, `ups-2u`, `blank`.
 
+A standalone, detailed GPU node figure is not a slot: it is a `device` spec (`"device": { "type": "gpu-node" }`, see
+[spec reference](spec-reference.md)), distinct from the `gpu-node` rack slot type above.
+
 ## equipment[]
 
 Floor equipment: `id`, `type` (`ups`, `busway`, `pdu-floor`, `crah`, `in-row-cooler`, `cdu`, `tape-library`), `label`, `pos`, `state`.

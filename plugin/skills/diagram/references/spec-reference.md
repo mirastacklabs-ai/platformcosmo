@@ -19,6 +19,7 @@ A spec needs at least one of `nodes`, `racks`, `equipment`, `assemblies`, `figur
 | `steps`   | up to 99                                                                                                                        |
 | `legend`  | `"auto"` or `[{ "label", "color" }]`                                                                                            |
 | DC fields | `racks`, `equipment`, `rows`, `aisles`, `cables`, `facility` (see data-center.md)                                               |
+| `device`  | one framed isometric device figure; stands alone (see [device](#device-figure-schema-140))                                      |
 
 ## nodes[]
 
@@ -72,6 +73,17 @@ Written by `pcosmo assets figure` (see [from a figure](from-figure.md)); a spec 
   `delay`, `duration` (seconds), `easing`, `labels` (`show | hide`). Default: one stage moving every part.
 - Motion in `steps[].assembly`: `[{ "explode": "<figure id>" }]` lifts the parts to `exploded`, `[{ "implode":
 "<figure id>" }]` seats them. An action that matches the current pose logs `assembly/no-op-action` (info).
+
+## device (figure, schema 1.4.0)
+
+`{ "device": { "type": "gpu-node", "pose": "open" } }` draws one device as a framed isometric figure with a title card.
+
+- `type` (required): a figure registered by the DC pack; the only one today is `gpu-node` (a 4U eight-GPU server node, lid off).
+  `pose` (optional): one of the figure's poses; the first is the default (`gpu-node` has `open`).
+- It stands alone: only `$schema`, `meta` and `canvas` (`theme`) may appear beside `device`. Nothing else (no `nodes`, `racks`, `steps`).
+- It needs the DC pack (the `pcosmo` CLI and plugin load it). Outputs: `animated` and `static` (the same SVG, no motion yet) and
+  `png`; `steps`, `interactive`, `gif` and `mp4` are rejected with `device/output-unsupported`.
+- Example: [`examples/gpu-node.cosmo.json`](../../../../examples/gpu-node.cosmo.json).
 
 ## Endpoints
 

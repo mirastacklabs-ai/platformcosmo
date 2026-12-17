@@ -19,6 +19,8 @@ assemblies: unknown
 storyboards: unknown
 } | {
 figures: unknown
+} | {
+device: unknown
 }) & {
 /**
  * Schema URL that editors use for completion, normally https://platformcosmo.io/schema/v1.json.
@@ -163,6 +165,13 @@ storyboards?: [SpecStoryboard]|[SpecStoryboard, SpecStoryboard]|[SpecStoryboard,
  * @maxItems 20
  */
 figures?: [SpecFigure]|[SpecFigure, SpecFigure]|[SpecFigure, SpecFigure, SpecFigure]|[SpecFigure, SpecFigure, SpecFigure, SpecFigure]|[SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure]|[SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure]|[SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure]|[SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure]|[SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure]|[SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure]|[SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure]|[SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure]|[SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure]|[SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure]|[SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure]|[SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure]|[SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure]|[SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure]|[SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure]|[SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure, SpecFigure]
+/**
+ * A single device drawn as a framed isometric figure with a title card (schema 1.4.0). Only `$schema`, `meta` and `canvas` may appear beside it.
+ */
+device?: {
+type: SpecId
+pose?: SpecId
+}
 })
 export type SpecText = string
 export type SpecId = string

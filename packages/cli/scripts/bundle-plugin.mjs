@@ -274,8 +274,9 @@ function notices() {
       "JetBrainsMono-OFL-1.1",
       "JetBrains Mono font subsets embedded for text rendering (technical text): SIL OFL 1.1",
     ],
+    ["anatomy", "Anatomy skill figure kit (ported to packages/core/src/figure/kit): MIT"],
   ];
-  lines.push("# Bundled icon packs and fonts", "");
+  lines.push("# Bundled third-party code, icon packs and fonts", "");
   for (const [file, title] of BUNDLED_ASSETS) {
     const path = join(root, "LICENSES", `${file}.txt`);
     lines.push(
@@ -289,15 +290,11 @@ function notices() {
   }
   return `${lines.join("\n").trimEnd()}\n`;
 }
-// Size guard. Baseline: 6,137,161 bytes (D-4a, phase 2 lifted: +31 KB on 6,105,784 of #117 with
-// #119/#120; the gallery story with its embedded synthetic images, about 17 KB of it, figure
-// close-up levels, level camera and label rules). Before: 6,052,234 bytes (R-2 storyboards, +15 KB on top of 6,036,917, which the
-// assemblies Phase 2/3 work had reached: depth copies, the levels/views/builds animator, close-up
-// checks, label and image fixes, suggest heuristics, definePack; 5,968,158 for D-2b; 5,842,308 for
-// D-1 on top of D-2a; 5,382,188 with the brand fonts before those). The guard sits about 1.3%
-// above, so any growth needs a decision: raise it only with a PR note that lists what grew and why.
-// D-4b: +119 KB for the embedded rover examples (the booklet storyboard carries inline PNGs).
-const MAX_BUNDLE_BYTES = 6_350_000;
+// Size guard. Baseline: 6,400,620 bytes (the anatomy figure kit, the GPU node figure and its
+// example added 130 KB to the 6,270,817 of D-4b; the rover booklet examples added 119 KB before
+// that). The guard sits about 1.3% above the baseline, rounded up to 10,000, so any growth needs a
+// decision: raise it only with a PR note that lists what grew and why.
+const MAX_BUNDLE_BYTES = 6_490_000;
 if (Buffer.byteLength(out) > MAX_BUNDLE_BYTES) {
   console.error(
     `plugin/bin/pcosmo.mjs is ${Buffer.byteLength(out)} bytes, over the ${MAX_BUNDLE_BYTES} guard; check for an accidental dependency or asset.`,

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://platformcosmo.io/schema/v1.json",
+  "meta": {
+    "version": "1",
+    "title": "GPU server node",
+    "description": "A 4U eight-GPU server node with its lid off and near side cut away, drawn as a detailed isometric figure."
+  },
+  "canvas": { "theme": "dark" },
+  "device": { "type": "gpu-node" }
+}

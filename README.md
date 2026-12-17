@@ -69,6 +69,8 @@ Copy one with `pcosmo examples copy <name>`.
   </tr>
 </table>
 
+A single device as a detailed isometric figure (the `device` spec): [GPU server node](examples/gpu-node.cosmo.json).
+
 More on [platformcosmo.io/gallery](https://platformcosmo.io/gallery).
 
 ## Quick start

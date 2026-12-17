@@ -12,6 +12,7 @@ import { assemblyDiagnostics, figureDiagnostics, isAssemblyPath } from "./assemb
 import { UNRENDERED, unsupportedDiagnostics } from "./unsupported.js";
 import { assemblyPlanDiagnostics } from "../scene/assembly/plan-scene.js";
 import { closeupRefs } from "../scene/boards.js";
+import { deviceDiagnostics } from "../figure/validate.js";
 
 /** Σ over every flow of ceil(rate × 2); shared formula with Track B (no path lengths needed). */
 export const PARTICLE_LIMIT = 2000;
@@ -67,6 +68,9 @@ export function semanticDiagnostics(
 
   // Schema 1.2.0 fields that this build cannot render yet (merge guard, unsupported.ts).
   out.push(...unsupportedDiagnostics(spec));
+
+  // Schema 1.4.0 device figure: its type and pose resolve through the DC pack's figures.
+  out.push(...deviceDiagnostics(spec, ctx.dc));
 
   const nodes = spec.nodes ?? [];
   const groups = spec.groups ?? [];

@@ -43,10 +43,10 @@ const exampleFiles = [
     .filter((f) => f.endsWith(".cosmo.json"))
     .map((f) => `${root}templates/${f}`),
 ].sort();
-const examples = exampleFiles.map((f) => ({
-  name: f.slice(root.length),
-  json: readFileSync(f, "utf8"),
-}));
+const examples = exampleFiles.map((f) => {
+  const json = readFileSync(f, "utf8");
+  return { name: f.slice(root.length), json, device: "device" in JSON.parse(json) };
+});
 
 const registry: ThemeRegistry = {
   get: (id) => (id === "light" || id === "dark" ? fixtureTheme(id, id === "dark") : undefined),
@@ -534,7 +534,9 @@ describe("fuzz: mutated example specs", TIMEOUT, () => {
   test("validate survives mutations, every error has a pointer and message", () => {
     const r = mulberry32(SEED + 2);
     let invalid = 0;
-    let deep = 0; // runs that got past the JSON Schema layer into semantic/layout checks
+    let deep = 0;
+    let diagramRuns = 0; // device seeds have no semantic/layout layer, so they sit out of the deep count
+    // runs that got past the JSON Schema layer into semantic/layout checks
     for (let i = 0; i < RUNS * 2; i++) {
       const ex = pick(r, examples);
       let spec = JSON.parse(ex.json) as Json;
@@ -544,11 +546,16 @@ describe("fuzz: mutated example specs", TIMEOUT, () => {
       expect(parsed.spec, ex.name).toBeDefined();
       const res = checkResult(validate(parsed.spec), `${ex.name} case ${i}`);
       if (!res.valid) invalid++;
-      if (res.diagnostics.some((d) => /^(semantic|layout)\//.test(d.code))) deep++;
+      if (!ex.device) {
+        diagramRuns++;
+        if (res.diagnostics.some((d) => /^(semantic|layout)\//.test(d.code))) deep++;
+      }
       checkResult(validate(spec), `${ex.name} raw case ${i}`);
     }
     expect(invalid).toBeGreaterThan(RUNS / 4); // the mutators actually break things
-    expect(deep, "mutants reaching semantic/layout diagnostics").toBeGreaterThanOrEqual(RUNS * 0.2);
+    expect(deep, "mutants reaching semantic/layout diagnostics").toBeGreaterThanOrEqual(
+      diagramRuns * 0.1, // the original RUNS * 0.2 out of RUNS * 2 runs
+    );
     assertClean();
   });
 

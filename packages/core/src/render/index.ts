@@ -32,6 +32,7 @@ import { mayDrawHardware } from "./hardware.js";
 import { ELEMENT_BUDGET } from "./budget.js";
 import { buildModel, buildModelWithDiagnostics, inputsOf } from "./model.js";
 import { darkPairOf } from "./theme-pair.js";
+import { renderDevice } from "../figure/render.js";
 
 export { buildModel } from "./model.js";
 export type { ModelInputs } from "./model.js";
@@ -51,7 +52,7 @@ export interface RenderDeps {
 }
 
 const VARIANT_RE = /^-[a-z0-9]{1,7}$/;
-const DC_KEYS = ["racks", "equipment", "rows", "aisles", "cables", "facility"] as const;
+const DC_KEYS = ["racks", "equipment", "rows", "aisles", "cables", "facility", "device"] as const;
 
 function err(code: string, path: string, message: string, suggestion?: string): Diagnostic {
   return { severity: "error", code, path, message, ...(suggestion ? { suggestion } : {}) };
@@ -221,7 +222,8 @@ export function createRender(deps: RenderDeps): RenderFn {
     const optionDiagnostics = (deps.validateOptions ?? validateRenderOptions)(options);
     if (optionDiagnostics.some((d) => d.severity === "error")) return fail(optionDiagnostics);
     const kinds: readonly OutputKind[] = options.outputs ?? ["animated"];
-    if (kinds.includes("mp4") && !options.video?.encoder) {
+    const isDevice = typeof spec === "object" && spec !== null && "device" in spec;
+    if (!isDevice && kinds.includes("mp4") && !options.video?.encoder) {
       throw new Error("render: the mp4 output requires options.video.encoder");
     }
 
@@ -295,6 +297,34 @@ export function createRender(deps: RenderDeps): RenderFn {
             err("render/invalid-theme", path, `The theme is invalid: ${(e as Error).message}.`),
           ]);
         }
+      }
+
+      // A device spec (schema 1.4.0) is drawn by the figure renderer; the diagram pipeline is not entered.
+      if (parsed.device !== undefined && options.dc) {
+        const font = options.font ?? "embed";
+        const prefix =
+          options.idPrefix ??
+          defaultIdPrefix(spec, {
+            theme,
+            ...(darkTheme ? { darkTheme } : {}),
+            font,
+            speed: options.speed ?? 1,
+            optimize: options.optimize !== false,
+          });
+        return await renderDevice({
+          spec: parsed,
+          dc: options.dc,
+          theme,
+          ...(darkTheme ? { darkTheme } : {}),
+          prefix,
+          font,
+          name: options.name ?? "diagram",
+          kinds,
+          diagnostics,
+          sort: sortDiagnostics,
+          rasterize: deps.rasterize,
+          ...(options.png ? { png: options.png } : {}),
+        });
       }
 
       // Figures (schema 1.2.0): every image they use must be provided, and the embedded total

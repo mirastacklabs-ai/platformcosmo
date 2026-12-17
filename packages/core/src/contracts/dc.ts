@@ -20,6 +20,7 @@ import type {
   SceneAssembly,
   SceneAssemblyNode,
 } from "./assembly.js";
+import type { DeviceFigureRegistry } from "./device-figure.js";
 import type { Diagnostic } from "./diagnostics.js";
 import type { Box3, Vec3 } from "./geometry.js";
 import type { HardwareModels } from "./hardware.js";
@@ -117,6 +118,8 @@ export interface DcAssemblyPlanner {
 
 export interface DcPack {
   readonly registry: DcComponentRegistry;
+  /** Device figures (schema 1.4.0): what `spec.device.type` resolves against. */
+  readonly devices?: DeviceFigureRegistry;
   /** Lays out the hall (rows, aisles, racks, equipment, cables) on the 600 mm grid from the world origin. */
   buildScene(spec: PlatformCosmoSpec): DcSceneFragment;
   /**
