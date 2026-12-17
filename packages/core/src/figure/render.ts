@@ -4,12 +4,14 @@ import type {
   FontMode,
   OutputKind,
   RenderOutput,
+  RasterizeFn,
+  RenderOptions,
   RenderResult,
   ThemeTokens,
 } from "../contracts/index.js";
 import type { PlatformCosmoSpec } from "../schema/types.gen.js";
 import { countElements } from "../emit/index.js";
-import { subsetWoff2Base64 } from "../text/index.js";
+import { fontAssets, subsetWoff2Base64 } from "../text/index.js";
 import { CARD_CSS, cardSvg } from "./card.js";
 import { figureSvg } from "./kit/iso-kit.js";
 import { ISO_CSS } from "./kit/iso-css.js";
@@ -18,8 +20,8 @@ import { scopeCss } from "./scope.js";
 import { themeVars } from "./theme.js";
 import { resolveDevice } from "./validate.js";
 
-/** Outputs a figure serves: the SVG, with no motion yet (animated and static are the same bytes). */
-const SERVED: ReadonlySet<OutputKind> = new Set(["animated", "static"]);
+/** Outputs a figure serves: the SVG, with no motion yet (animated and static are the same bytes), and a PNG of it. */
+const SERVED: ReadonlySet<OutputKind> = new Set(["animated", "static", "png"]);
 
 const unesc = (s: string): string =>
   s
@@ -61,6 +63,31 @@ export interface DeviceRenderInput {
   readonly kinds: readonly OutputKind[];
   readonly diagnostics: readonly Diagnostic[];
   readonly sort: (d: readonly Diagnostic[]) => Diagnostic[];
+  readonly rasterize: RasterizeFn;
+  readonly png?: RenderOptions["png"];
+}
+
+/**
+ * The raster target resolves custom properties itself: resvg does not, so every
+ * `var(--anatomy-x[, fallback])` takes its value from the figure's own declaration list (a value
+ * may itself reference another variable, or carry a fallback).
+ */
+export function inlineAnatomyVars(svg: string, declarations: string): string {
+  const vars = new Map<string, string>();
+  for (const decl of declarations.split(";")) {
+    const at = decl.indexOf(":");
+    if (at > 0) vars.set(decl.slice(0, at).trim(), decl.slice(at + 1).trim());
+  }
+  const re = /var\(\s*(--[A-Za-z0-9-]+)\s*(?:,\s*((?:[^()]|\([^()]*\))*?)\s*)?\)/g;
+  let out = svg;
+  for (let n = 0; n < 6 && out.includes("var("); n++) {
+    out = out.replace(re, (_m, name: string, fallback: string | undefined) => {
+      const v = vars.get(name) ?? fallback;
+      if (v === undefined) throw new Error(`unknown figure variable ${name}`);
+      return v;
+    });
+  }
+  return out;
 }
 
 /** The figure SVG: card, stylesheet, back, then the items in order, themed and id-prefixed. */
@@ -105,7 +132,7 @@ export function figureDocument(
 }
 
 /** `render()` for a spec with `device`: the diagram pipeline is not entered. */
-export function renderDevice(i: DeviceRenderInput): RenderResult {
+export async function renderDevice(i: DeviceRenderInput): Promise<RenderResult> {
   const fail = (d: readonly Diagnostic[]): RenderResult => ({
     outputs: [],
     diagnostics: i.sort(d),
@@ -126,17 +153,58 @@ export function renderDevice(i: DeviceRenderInput): RenderResult {
     ]);
   }
   const svg = figureDocument(i.spec, i.dc, i.theme, i.prefix, i.font);
-  const outputs: RenderOutput[] = i.kinds.map((kind) => ({
-    kind,
-    path: kind === "static" ? `${i.name}.static.svg` : `${i.name}.svg`,
-    mime: "image/svg+xml",
-    data: svg,
-  }));
+  const diagnostics: Diagnostic[] = [...i.diagnostics];
+  const outputs: RenderOutput[] = [];
+  for (const kind of i.kinds) {
+    if (kind === "png") {
+      // A figure has one frame: step 0 or none is that frame, a later step is ignored with a warning.
+      const step = i.png?.step;
+      if (step !== undefined && step > 0) {
+        diagnostics.push({
+          severity: "warning",
+          code: "device/png-step-ignored",
+          path: "/png/step",
+          message: `png.step ${step} is ignored: a device figure has a single frame.`,
+          suggestion: "Omit png.step.",
+        });
+      }
+      try {
+        // Raster target: no web fonts, no custom properties (resvg resolves neither).
+        const raster = inlineAnatomyVars(
+          figureDocument(i.spec, i.dc, i.theme, i.prefix, "system"),
+          themeVars(i.theme),
+        );
+        const data = await i.rasterize(raster, {
+          scale: i.png?.scale ?? 2,
+          fonts: fontAssets(),
+        });
+        outputs.push({ kind, path: `${i.name}.png`, mime: "image/png", data });
+      } catch (e) {
+        diagnostics.push({
+          severity: "error",
+          code: "export/raster-failed",
+          path: "",
+          message: `png rasterization failed: ${e instanceof Error ? e.message : String(e)}`,
+        });
+      }
+      continue;
+    }
+    outputs.push({
+      kind,
+      path: kind === "static" ? `${i.name}.static.svg` : `${i.name}.svg`,
+      mime: "image/svg+xml",
+      data: svg,
+    });
+  }
+  if (diagnostics.some((d) => d.severity === "error")) return fail(diagnostics);
   const bytes: Record<string, number> = {};
-  for (const o of outputs) bytes[o.path] = Buffer.byteLength(o.data as string, "utf8");
+  for (const o of outputs) {
+    bytes[o.path] =
+      typeof o.data === "string" ? Buffer.byteLength(o.data, "utf8") : o.data.byteLength;
+  }
   return {
     outputs,
-    diagnostics: i.sort(i.diagnostics),
+    diagnostics: i.sort(diagnostics),
     stats: { elements: countElements(svg), bytes },
   };
 }

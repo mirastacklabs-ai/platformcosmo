@@ -2,7 +2,12 @@ import { describe, expect, test } from "vitest";
 import { validate } from "../../src/index.js";
 import { DEVICE_COMPANIONS } from "../../src/figure/validate.js";
 import { specSchema } from "../../src/render/index.js";
-import { render } from "../../src/render/index.js";
+import { createRender, render } from "../../src/render/index.js";
+import { createAnimator } from "../../src/anim/index.js";
+import { emit } from "../../src/emit/index.js";
+import { exportOutputs, rasterize } from "../../src/export/index.js";
+import { optimize } from "../../src/optimize/index.js";
+import { buildScene } from "../../src/scene/index.js";
 import { ISO_CSS } from "../../src/figure/kit/iso-css.js";
 import * as kit from "../../src/figure/kit/index.js";
 import { esc } from "../../src/figure/esc.js";
@@ -220,7 +225,7 @@ describe("device render", () => {
     });
     expect(both.outputs.map((o) => o.path)).toEqual(["diagram.svg", "diagram.static.svg"]);
     expect(both.outputs[0]!.data).toBe(both.outputs[1]!.data);
-    for (const kind of ["steps", "interactive", "png", "gif", "mp4"] as const) {
+    for (const kind of ["steps", "interactive", "gif", "mp4"] as const) {
       const r = await render(deviceSpec(), {
         dc: stubPack,
         theme: dark,
@@ -231,6 +236,49 @@ describe("device render", () => {
       expect(r.diagnostics.map((d) => d.code)).toEqual(["device/output-unsupported"]);
       expect(r.diagnostics[0]!.message).toContain(`"${kind}"`);
     }
+  });
+
+  test("png: a PNG of the right size; the SVG it rasterises has no custom properties", async () => {
+    const seen: string[] = [];
+    const r = await createRender({
+      validate,
+      buildScene,
+      createAnimator,
+      exportOutputs,
+      rasterize: (svg, o) => {
+        seen.push(svg);
+        return rasterize(svg, o);
+      },
+      emit,
+      optimize,
+    })(deviceSpec(), { dc: stubPack, theme: dark, font: "embed", outputs: ["png"] });
+    expect(r.diagnostics).toEqual([]);
+    const png = r.outputs[0]!;
+    expect([png.kind, png.path, png.mime]).toEqual(["png", "diagram.png", "image/png"]);
+    const data = png.data as Uint8Array;
+    expect(data.byteLength).toBeGreaterThan(1000);
+    const view = new DataView(data.buffer, data.byteOffset);
+    expect([view.getUint32(16), view.getUint32(20)]).toEqual([960, 640]);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).not.toContain("var(");
+    expect(seen[0]).toContain(`fill:${dark.background}`);
+    // the SVG outputs keep their variables
+    expect(await svgOf()).toContain("var(--anatomy-");
+  });
+
+  test("png.step is ignored with a warning; png.scale is honoured", async () => {
+    const r = await render(deviceSpec(), {
+      dc: stubPack,
+      theme: dark,
+      font: "system",
+      outputs: ["png"],
+      png: { step: 2, scale: 1 },
+    });
+    expect(r.diagnostics.map((d) => `${d.severity}:${d.code}`)).toEqual([
+      "warning:device/png-step-ignored",
+    ]);
+    const view = new DataView((r.outputs[0]!.data as Uint8Array).buffer);
+    expect([view.getUint32(16), view.getUint32(20)]).toEqual([480, 320]);
   });
 
   test("other canvas keys are ignored", async () => {

@@ -310,7 +310,7 @@ export function createRender(deps: RenderDeps): RenderFn {
             speed: options.speed ?? 1,
             optimize: options.optimize !== false,
           });
-        return renderDevice({
+        return await renderDevice({
           spec: parsed,
           dc: options.dc,
           theme,
@@ -320,6 +320,8 @@ export function createRender(deps: RenderDeps): RenderFn {
           kinds,
           diagnostics,
           sort: sortDiagnostics,
+          rasterize: deps.rasterize,
+          ...(options.png ? { png: options.png } : {}),
         });
       }
 
