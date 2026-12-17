@@ -43,10 +43,10 @@ const exampleFiles = [
     .filter((f) => f.endsWith(".cosmo.json"))
     .map((f) => `${root}templates/${f}`),
 ].sort();
-const examples = exampleFiles.map((f) => ({
-  name: f.slice(root.length),
-  json: readFileSync(f, "utf8"),
-}));
+// A device figure spec has no diagram content to mutate (its schema is covered in figure/device.test.ts).
+const examples = exampleFiles
+  .map((f) => ({ name: f.slice(root.length), json: readFileSync(f, "utf8") }))
+  .filter((e) => !("device" in JSON.parse(e.json)));
 
 const registry: ThemeRegistry = {
   get: (id) => (id === "light" || id === "dark" ? fixtureTheme(id, id === "dark") : undefined),
