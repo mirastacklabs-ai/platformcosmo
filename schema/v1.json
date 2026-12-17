@@ -2071,6 +2071,31 @@
     }
   },
   "x-revision": "1.4.0",
+  "dependentSchemas": {
+    "device": {
+      "not": {
+        "anyOf": [
+          { "required": ["nodes"], "properties": { "nodes": true } },
+          { "required": ["groups"], "properties": { "groups": true } },
+          { "required": ["edges"], "properties": { "edges": true } },
+          { "required": ["flows"], "properties": { "flows": true } },
+          { "required": ["metrics"], "properties": { "metrics": true } },
+          { "required": ["steps"], "properties": { "steps": true } },
+          { "required": ["legend"], "properties": { "legend": true } },
+          { "required": ["racks"], "properties": { "racks": true } },
+          { "required": ["equipment"], "properties": { "equipment": true } },
+          { "required": ["rows"], "properties": { "rows": true } },
+          { "required": ["aisles"], "properties": { "aisles": true } },
+          { "required": ["cables"], "properties": { "cables": true } },
+          { "required": ["facility"], "properties": { "facility": true } },
+          { "required": ["assemblies"], "properties": { "assemblies": true } },
+          { "required": ["images"], "properties": { "images": true } },
+          { "required": ["storyboards"], "properties": { "storyboards": true } },
+          { "required": ["figures"], "properties": { "figures": true } }
+        ]
+      }
+    }
+  },
   "anyOf": [
     {
       "required": ["nodes"],

@@ -1,8 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { validate } from "../../src/index.js";
+import { DEVICE_COMPANIONS } from "../../src/figure/validate.js";
+import { specSchema } from "../../src/render/index.js";
 import { render } from "../../src/render/index.js";
 import { ISO_CSS } from "../../src/figure/kit/iso-css.js";
 import * as kit from "../../src/figure/kit/index.js";
+import { esc } from "../../src/figure/esc.js";
 import { themeVars } from "../../src/figure/theme.js";
 import { validateSpec } from "../../src/schema/index.js";
 import { fixtureTheme } from "../fixtures/theme.js";
@@ -25,6 +28,27 @@ describe("device schema (1.4.0)", () => {
     expect(r.valid).toBe(false);
     expect(r.diagnostics.map((d) => d.code)).toEqual(["device/exclusive"]);
     expect(r.diagnostics[0]!.message).toContain('"nodes"');
+  });
+
+  test("the schema itself rejects device beside other content, with one diagnostic", () => {
+    const spec = deviceSpec({ type: "stub-box" }, { facility: {}, edges: [] });
+    expect(validateSpec(spec).valid).toBe(false);
+    const d = validate(spec).diagnostics;
+    expect(d.map((x) => x.code)).toEqual(["device/exclusive"]);
+    expect(d[0]!.message).toContain('"facility", "edges"');
+    expect(d[0]!.message).not.toContain("canvas");
+  });
+
+  test("every top-level property is classified: companion or forbidden by the schema", () => {
+    const props = Object.keys(specSchema.properties);
+    const forbidden = (
+      specSchema as unknown as {
+        dependentSchemas: { device: { not: { anyOf: { required: string[] }[] } } };
+      }
+    ).dependentSchemas.device.not.anyOf.map((b) => b.required[0]);
+    expect(props.filter((k) => !DEVICE_COMPANIONS.includes(k)).sort()).toEqual(
+      [...forbidden].sort(),
+    );
   });
 
   test("missing type and extra keys are rejected", () => {
@@ -55,6 +79,15 @@ describe("device validation", () => {
     expect(d.map((x) => x.code)).toEqual(["device/unknown-pose"]);
     expect(d[0]!.message).toContain("closed, open");
     expect(d[0]!.suggestion).toBe('Did you mean "open"?');
+  });
+
+  test("a figure with no poses is an error", () => {
+    const none = {
+      figures: { get: () => ({ type: "x", poses: [], build: () => ({}) }), types: () => ["x"] },
+    } as never;
+    expect(
+      validate(deviceSpec({ type: "x" }), { dc: none }).diagnostics.map((d) => d.code),
+    ).toEqual(["device/no-poses"]);
   });
 
   test("an empty registry says so", () => {
@@ -146,6 +179,23 @@ describe("device render", () => {
   test("the default prefix comes from the spec and options", async () => {
     const r = await render(deviceSpec(), { dc: stubPack, theme: dark, font: "system" });
     expect(r.outputs[0]!.data).toMatch(/^<svg id="pc-[0-9a-f]{8}" /);
+  });
+
+  test("every style rule is scoped under the figure's id; names are escaped", async () => {
+    const svg = await svgOf(dark, "embed");
+    const css = /<style>([\s\S]*?)<\/style>/.exec(svg)![1]!;
+    // at-rules that carry no selectors of the page (font faces, keyframe steps) are not style rules
+    const styled = css.replace(/@(?:font-face|keyframes)[^{]*\{(?:[^{}]|\{[^{}]*\})*\}/g, "");
+    const rules = [...styled.matchAll(/(?:^|\})\s*([^{}@][^{}]*)\{/gm)]
+      .map((m) => m[1]!.trim())
+      .filter((r) => !r.startsWith("@"));
+    expect(rules.length).toBeGreaterThan(40);
+    for (const sel of rules)
+      for (const part of sel.split(",")) expect(part.trim().startsWith("#pc-test")).toBe(true);
+    expect(css).toContain("@media (prefers-reduced-motion:reduce){#pc-test");
+    expect(css).toContain("#pc-test .stub-bench{fill:none}");
+    expect(css).toContain("#pc-test{display:block");
+    expect(esc('a"b<c')).toBe("a&quot;b&lt;c");
   });
 
   test("deterministic: same spec and options, same bytes", async () => {

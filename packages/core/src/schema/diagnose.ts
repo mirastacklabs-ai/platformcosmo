@@ -3,6 +3,7 @@ import { Ajv2020 } from "ajv/dist/2020.js";
 import type { Diagnostic } from "../contracts/index.js";
 import { SCHEMA_REVISION, rootDefs } from "./validate.js";
 import { closest, didYouMean, q } from "./suggest.js";
+import { deviceConflicts, exclusiveDiagnostic } from "../figure/validate.js";
 
 const PALETTE = [
   "blue",
@@ -310,6 +311,10 @@ function process(errors: ErrorObject[]): Diagnostic[] {
 }
 
 function convert(e: ErrorObject): Diagnostic {
+  // schema 1.4.0: `device` beside any other top-level content (dependentSchemas/device)
+  if (e.keyword === "not" && e.schemaPath.startsWith("#/dependentSchemas/device")) {
+    return exclusiveDiagnostic(isObj(e.data) ? deviceConflicts(e.data) : []);
+  }
   const parent = e.parentSchema as Schema;
   const props = isObj(parent?.properties) ? Object.keys(parent.properties) : [];
   const base = { severity: "error" as const, params: { ...e.params } as Record<string, unknown> };

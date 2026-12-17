@@ -20,7 +20,7 @@ import type {
   SceneAssembly,
   SceneAssemblyNode,
 } from "./assembly.js";
-import type { FigureRegistry } from "../figure/contract.js";
+import type { FigureRegistry } from "./figure.js";
 import type { Diagnostic } from "./diagnostics.js";
 import type { Box3, Vec3 } from "./geometry.js";
 import type { HardwareModels } from "./hardware.js";

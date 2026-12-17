@@ -3,7 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { defaultDeps, run } from "../src/index.js";
-import { deviceSpec, stubPack } from "../../core/test/figure/stub.js";
+import { deviceSpec, stubPack } from "./device-stub.js";
 import { tmp } from "./helpers.js";
 
 describe("device spec", () => {

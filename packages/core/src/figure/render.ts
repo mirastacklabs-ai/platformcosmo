@@ -13,6 +13,8 @@ import { subsetWoff2Base64 } from "../text/index.js";
 import { CARD_CSS, cardSvg } from "./card.js";
 import { figureSvg } from "./kit/iso-kit.js";
 import { ISO_CSS } from "./kit/iso-css.js";
+import { esc } from "./esc.js";
+import { scopeCss } from "./scope.js";
 import { themeVars } from "./theme.js";
 import { resolveDevice } from "./validate.js";
 
@@ -72,7 +74,9 @@ export function figureDocument(
   const resolved = resolveDevice(spec, dc);
   if (resolved === undefined) throw new Error("device: the figure is not registered");
   const b = resolved.def.build({ pose: resolved.pose });
-  const items = b.items.map((i) => `<g class="it" data-name="${i.name}">${i.svg}</g>`).join("");
+  const items = b.items
+    .map((i) => `<g class="it" data-name="${esc(i.name)}">${i.svg}</g>`)
+    .join("");
   const card = cardSvg(b);
   const scene = `${b.back}<g class="figure">${items}</g>`;
 
@@ -84,9 +88,7 @@ export function figureDocument(
   const css = [
     faces,
     `#${prefix}{${themeVars(theme, embed ? embedFamily : undefined)}}`,
-    ISO_CSS.trim(),
-    CARD_CSS,
-    b.css,
+    scopeCss([ISO_CSS.trim(), CARD_CSS, b.css].join("\n"), prefix),
   ]
     .filter((s) => s !== "")
     .join("\n");

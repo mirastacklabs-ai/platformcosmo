@@ -1,7 +1,5 @@
-import type { FigureBuild } from "./contract.js";
-
-const esc = (s: string): string =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+import type { FigureBuild } from "../contracts/index.js";
+import { esc } from "./esc.js";
 
 /** Card CSS, after the anatomy reference (gpu-node/build.mjs): rect, muted corners, text-coloured fig and readout. */
 export const CARD_CSS = `.fig-card{fill:var(--anatomy-card);stroke:var(--anatomy-mid);stroke-width:1}
