@@ -219,6 +219,22 @@
       "minItems": 1,
       "maxItems": 20,
       "description": "Document figures animated in their own drawn plane: cut-out sprites move between the drawn exploded and seated positions (schema 1.2.0)."
+    },
+    "device": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/id",
+          "description": "Device figure type from the DC pack, e.g. gpu-node."
+        },
+        "pose": {
+          "$ref": "#/$defs/id",
+          "description": "Pose of the figure, e.g. open. Omitted: the figure's first pose."
+        }
+      },
+      "description": "A single device drawn as a framed isometric figure with a title card (schema 1.4.0). Exclusive with nodes, racks, equipment, assemblies, storyboards and figures."
     }
   },
   "$defs": {
@@ -2054,7 +2070,7 @@
       }
     }
   },
-  "x-revision": "1.3.0",
+  "x-revision": "1.4.0",
   "anyOf": [
     {
       "required": ["nodes"],
@@ -2090,6 +2106,12 @@
       "required": ["figures"],
       "properties": {
         "figures": true
+      }
+    },
+    {
+      "required": ["device"],
+      "properties": {
+        "device": true
       }
     }
   ]

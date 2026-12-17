@@ -5,6 +5,7 @@ import { buildRackAssembly, slotHosts } from "./assembly.js";
 import { dcShapePack } from "./shapes.js";
 import { registry } from "./registry.js";
 import { hardwareModels } from "./models/index.js";
+import { figures } from "./figures/index.js";
 
 export { registry } from "./registry.js";
 export { estimateDcElements } from "./scene.js";
@@ -47,4 +48,5 @@ export const dcPack: DcPack = {
   slotHosts,
   shapes: dcShapePack,
   hardware: hardwareModels,
+  figures,
 };

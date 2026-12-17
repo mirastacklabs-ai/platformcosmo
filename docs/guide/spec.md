@@ -36,8 +36,10 @@ A spec is a JSON file (`*.cosmo.json`; YAML `*.cosmo.yaml` is accepted and conve
 | `legend`    | `"auto"` or a manual list                                                                                       |
 | Data center | `racks`, `equipment`, `rows`, `aisles`, `cables`, `facility`                                                    |
 | Assemblies  | `assemblies`, `images`, `figures`, `storyboards` (schema revision 1.2.0; see [Assemblies](./assemblies))        |
+| Device      | `device` (`type`, optional `pose`): one device drawn as a framed figure (schema revision 1.4.0)                 |
 
-A spec needs at least one of `nodes`, `racks`, `equipment`, `assemblies`, `storyboards` or `figures`.
+A spec needs at least one of `nodes`, `racks`, `equipment`, `assemblies`, `storyboards`, `figures` or `device`.
+`device` stands alone: it cannot be combined with the others, and it needs the DC pack that registers the figure type.
 
 `images` are local files next to the spec or inline base64 data, never URLs. `figures` animate a document figure in
 its own drawn plane, and `storyboards` replay a document's own step pictures.
