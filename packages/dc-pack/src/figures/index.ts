@@ -1,7 +1,8 @@
 import type { FigureDef, FigureRegistry } from "@platformcosmo/core";
+import { gpuNodeFigure } from "./gpu-node.js";
 
-/** Device figures (schema 1.4.0). Empty for now; figures register here. */
-const defs: readonly FigureDef[] = [];
+/** Device figures (schema 1.4.0). */
+const defs: readonly FigureDef[] = [gpuNodeFigure];
 
 export const figures: FigureRegistry = {
   get: (type) => defs.find((d) => d.type === type),
