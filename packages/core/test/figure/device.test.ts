@@ -267,11 +267,15 @@ describe("device render", () => {
     expect(m![1]).toContain(`--anatomy-card:${pair.background}`);
     // font embedding keeps the scoped mono face first in the dark set too
     const embedded = await svgOfWith({ theme: light, darkTheme: pair, font: "embed" });
-    expect(embedded).toMatch(/prefers-color-scheme: dark\)\{#pc-test\{[^}]*--anatomy-mono:"pc-test-mono"/);
+    expect(embedded).toMatch(
+      /prefers-color-scheme: dark\)\{#pc-test\{[^}]*--anatomy-mono:"pc-test-mono"/,
+    );
   });
 
   test("dark pairing: darkTheme null, or a dark spec, has no media block; the registry pairs light with dark", async () => {
-    expect(await svgOfWith({ theme: light, darkTheme: null })).not.toContain("prefers-color-scheme");
+    expect(await svgOfWith({ theme: light, darkTheme: null })).not.toContain(
+      "prefers-color-scheme",
+    );
     expect(await svgOfWith({ theme: dark })).not.toContain("prefers-color-scheme");
     const themes = {
       get: (id: string) => (id === "dark" ? dark : id === "light" ? light : undefined),

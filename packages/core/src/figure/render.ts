@@ -161,7 +161,8 @@ export async function renderDevice(i: DeviceRenderInput): Promise<RenderResult> 
         code: "device/output-unsupported",
         path: "/device",
         message: `The "${k}" output is not available for a device figure`,
-        suggestion: "A device figure renders as an SVG or PNG: use the animated, static or png output",
+        suggestion:
+          "A device figure renders as an SVG or PNG: use the animated, static or png output",
         params: { output: k },
       })),
     ]);
