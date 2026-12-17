@@ -274,6 +274,7 @@ function notices() {
       "JetBrainsMono-OFL-1.1",
       "JetBrains Mono font subsets embedded for text rendering (technical text): SIL OFL 1.1",
     ],
+    ["anatomy", "Anatomy skill figure kit (ported to packages/core/src/figure/kit): MIT"],
   ];
   lines.push("# Bundled icon packs and fonts", "");
   for (const [file, title] of BUNDLED_ASSETS) {

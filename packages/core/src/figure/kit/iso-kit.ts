@@ -909,13 +909,12 @@ export interface FigureOptions {
   className?: string;
 }
 
-// The anatomy kit's `standalone` branch (embedded page CSS and theme) is dropped: PlatformCosmo
-// figures are never standalone pages.
+// The anatomy kit's `standalone` branch (embedded page CSS and theme) is dropped: styling and the
+// theme variables are supplied by core's figure renderer (Task 2 of the anatomy port).
 export function figureSvg({ width, height, label, body, className }: FigureOptions) {
   return `<svg${attrs({
     xmlns: "http://www.w3.org/2000/svg",
     class: `iso-svg${className ? ` ${className}` : ""}`,
-    "data-theme": undefined,
     viewBox: `0 0 ${width} ${height}`,
     role: "img",
     "aria-label": label,

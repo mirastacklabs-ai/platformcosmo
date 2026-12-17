@@ -17,14 +17,32 @@ const mods = {
 const G = mods.lathe;
 const A = mods.audit;
 
-// JSON round trip: what is stored is exactly what the replay compares against.
-const plain = (value) => JSON.parse(JSON.stringify(value));
+// Exact serialisation: NaN, +-Infinity, -0 and undefined are tagged so a JSON round trip cannot hide them.
+// kit-parity.test.ts uses the same replacer.
+const tagged = (key, v) => {
+  if (v === undefined) return { $undef: true };
+  if (typeof v === "number") {
+    if (Number.isNaN(v)) return { $num: "NaN" };
+    if (v === Infinity) return { $num: "Infinity" };
+    if (v === -Infinity) return { $num: "-Infinity" };
+    if (Object.is(v, -0)) return { $num: "-0" };
+  }
+  return v;
+};
+const exact = (value) => JSON.parse(JSON.stringify(value, tagged));
+// Inverse of `tagged`, used to rebuild the exact input values before calling the original kit.
+const revive = (value) =>
+  JSON.parse(JSON.stringify(value), (key, v) => {
+    if (v && typeof v === "object" && "$num" in v) return Number(v.$num);
+    if (v && typeof v === "object" && "$undef" in v) return undefined;
+    return v;
+  });
 const cases = [];
 const call = (mod, fn, ...args) => {
-  const input = plain(args);
-  const out = plain(mods[mod][fn](...plain(args)));
+  const input = exact(args);
+  const out = exact(mods[mod][fn](...revive(input)));
   cases.push({ mod, fn, args: input, out });
-  return out;
+  return revive(out);
 };
 
 // ---- iso-kit ----
@@ -277,7 +295,7 @@ const sceneOps = [
 const scene = { P, ops: sceneOps };
 const R = A.recorder(P);
 const made = [];
-for (const o of plain(sceneOps)) {
+for (const o of revive(exact(sceneOps))) {
   if (o.op === "solid") made.push(R.solid(A[o.ctor](...o.args)));
   else if (o.op === "put")
     R.put({
@@ -292,7 +310,7 @@ for (const o of plain(sceneOps)) {
 }
 const settled = A.settle(R, P);
 const result = A.audit(R, P);
-scene.out = plain({
+scene.out = exact({
   items: R.items,
   solids: R.solids,
   tubes: R.tubes,
@@ -309,6 +327,6 @@ scene.out = plain({
   failures: A.failures(result),
 });
 
-const text = JSON.stringify({ projection: P, cases, scene });
+const text = JSON.stringify({ projection: exact(P), cases, scene });
 writeFileSync(join(dirname(fileURLToPath(import.meta.url)), "kit-fixtures.json"), text + "\n");
 console.log(`wrote ${cases.length} cases, ${(text.length / 1024).toFixed(0)} KiB`);

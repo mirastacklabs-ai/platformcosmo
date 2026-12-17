@@ -12,8 +12,25 @@ const modules: Record<string, Record<string, unknown>> = {
   tube: kit.tube,
   audit: kit.audit,
 };
-const plain = (value: unknown) => JSON.parse(JSON.stringify(value));
-const clone = <T>(value: T): T => structuredClone(value);
+// Same tagging as kit-fixtures.gen.mjs: NaN, +-Infinity, -0 and undefined survive the round trip.
+const tagged = (_key: string, v: unknown) => {
+  if (v === undefined) return { $undef: true };
+  if (typeof v === "number") {
+    if (Number.isNaN(v)) return { $num: "NaN" };
+    if (v === Infinity) return { $num: "Infinity" };
+    if (v === -Infinity) return { $num: "-Infinity" };
+    if (Object.is(v, -0)) return { $num: "-0" };
+  }
+  return v;
+};
+const plain = (value: unknown) => JSON.parse(JSON.stringify(value, tagged));
+// Inverse of `tagged`: rebuilds the exact input values from the stored fixture.
+const revive = (value: unknown) =>
+  JSON.parse(JSON.stringify(value), (_key, v) => {
+    if (v && typeof v === "object" && "$num" in v) return Number(v.$num);
+    if (v && typeof v === "object" && "$undef" in v) return undefined;
+    return v;
+  });
 
 describe("anatomy kit parity", () => {
   const cases = fixtures.cases as Case[];
@@ -42,7 +59,7 @@ describe("anatomy kit parity", () => {
 
   it.each(cases.map((c, index) => [`${index} ${c.mod}.${c.fn}`, c] as const))("%s", (_name, c) => {
     const fn = modules[c.mod]?.[c.fn] as Fn;
-    expect(plain(fn(...clone(c.args)))).toStrictEqual(c.out);
+    expect(plain(fn(...(revive(c.args) as unknown[])))).toStrictEqual(c.out);
   });
 
   it("recorder, settle and audit reproduce the scene", () => {
@@ -65,10 +82,10 @@ describe("anatomy kit parity", () => {
       }>;
       out: Record<string, unknown>;
     };
-    const P = clone(fixtures.projection);
+    const P = revive(fixtures.projection);
     const R = audit.recorder(P);
     const made: unknown[] = [];
-    for (const o of clone(scene.ops)) {
+    for (const o of revive(scene.ops) as typeof scene.ops) {
       if (o.op === "solid")
         made.push(R.solid((audit as unknown as Record<string, Fn>)[o.ctor!]!(...o.args!)));
       else if (o.op === "put")
