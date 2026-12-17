@@ -27,3 +27,5 @@ export { BARE_FACE_MAX_TILES2, craftLint } from "./geometry/craft.js";
 export type { CraftIssue } from "./geometry/craft.js";
 // Level of detail in tile units (hardware detail, task 14), for the DC pack.
 export { autoLod, dcViewKind } from "./scene/lod.js";
+// The anatomy figure kit, ported (MIT, LICENSES/anatomy.txt), for the DC pack's figure builds.
+export * as anatomyKit from "./figure/kit/index.js";
