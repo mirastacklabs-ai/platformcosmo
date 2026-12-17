@@ -1,10 +1,10 @@
 // A test-only figure registry: two boxes on a bench, drawn with the ported kit. No real device yet.
 import type {
   DcPack,
-  FigureBuild,
-  FigureContext,
-  FigureDef,
-  FigureRegistry,
+  DeviceFigureBuild,
+  DeviceFigureContext,
+  DeviceFigureDef,
+  DeviceFigureRegistry,
 } from "@platformcosmo/core";
 import { anatomyKit as kit } from "@platformcosmo/core/internal";
 
@@ -12,12 +12,12 @@ const { boxCorners, fitProjection, slabOf, solidSvg } = kit.isoKit;
 const W = 480;
 const H = 320;
 
-export const calls: FigureContext[] = [];
+export const calls: DeviceFigureContext[] = [];
 
-export const stubDef: FigureDef = {
+export const stubDef: DeviceFigureDef = {
   type: "stub-box",
   poses: ["closed", "open"],
-  build(ctx): FigureBuild {
+  build(ctx): DeviceFigureBuild {
     calls.push(ctx);
     const plans = [
       { x: 0, y: 0, w: 60, d: 40, r: 3 },
@@ -48,13 +48,13 @@ export const stubDef: FigureDef = {
   },
 };
 
-export const stubRegistry: FigureRegistry = {
+export const stubRegistry: DeviceFigureRegistry = {
   get: (type) => (type === stubDef.type ? stubDef : undefined),
   types: () => [stubDef.type],
 };
 
 /** A DC pack with only the figure registry; the diagram pipeline is never entered for a device. */
-export const stubPack = { figures: stubRegistry } as unknown as DcPack;
+export const stubPack = { devices: stubRegistry } as unknown as DcPack;
 
 export const deviceSpec = (device: Record<string, unknown> = { type: "stub-box" }, extra = {}) => ({
   meta: { version: "1", title: "Stub" },

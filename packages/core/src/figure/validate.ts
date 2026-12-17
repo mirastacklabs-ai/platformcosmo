@@ -1,7 +1,7 @@
 import type { DcPack, Diagnostic } from "../contracts/index.js";
 import type { PlatformCosmoSpec } from "../schema/types.gen.js";
 import { didYouMean, q } from "../schema/suggest.js";
-import type { FigureDef } from "../contracts/index.js";
+import type { DeviceFigureDef } from "../contracts/index.js";
 
 /** The only top-level keys that may appear beside `device` (schema 1.4.0). */
 export const DEVICE_COMPANIONS: readonly string[] = ["$schema", "meta", "canvas", "device"];
@@ -45,7 +45,7 @@ export function deviceDiagnostics(spec: PlatformCosmoSpec, dc: DcPack | undefine
   const others = deviceConflicts(spec);
   if (others.length > 0) return [exclusiveDiagnostic(others)];
   if (dc === undefined) return [];
-  const registry = dc.figures;
+  const registry = dc.devices;
   const types = registry?.types() ?? [];
   const def = registry?.get(device.type);
   if (def === undefined) {
@@ -90,9 +90,9 @@ export function deviceDiagnostics(spec: PlatformCosmoSpec, dc: DcPack | undefine
 export function resolveDevice(
   spec: PlatformCosmoSpec,
   dc: DcPack,
-): { readonly def: FigureDef; readonly pose: string } | undefined {
+): { readonly def: DeviceFigureDef; readonly pose: string } | undefined {
   const device = spec.device;
-  const def = device === undefined ? undefined : dc.figures?.get(device.type);
+  const def = device === undefined ? undefined : dc.devices?.get(device.type);
   if (device === undefined || def === undefined) return undefined;
   return { def, pose: device.pose ?? def.poses[0]! };
 }

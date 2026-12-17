@@ -1,4 +1,4 @@
-import type { FigureBuild } from "../contracts/index.js";
+import type { DeviceFigureBuild } from "../contracts/index.js";
 import { esc } from "./esc.js";
 
 /** Card CSS, after the anatomy reference (gpu-node/build.mjs): rect, muted corners, text-coloured fig and readout. */
@@ -8,7 +8,7 @@ export const CARD_CSS = `.fig-card{fill:var(--anatomy-card);stroke:var(--anatomy
 
 /** The framed card drawn inside the SVG: a full-size rect and the four corner texts. */
 export function cardSvg(
-  b: Pick<FigureBuild, "width" | "height" | "fig" | "title" | "hint" | "readout">,
+  b: Pick<DeviceFigureBuild, "width" | "height" | "fig" | "title" | "hint" | "readout">,
 ): string {
   const { width: W, height: H } = b;
   return [

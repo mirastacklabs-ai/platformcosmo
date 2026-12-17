@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { anatomyKit } from "@platformcosmo/core/internal";
 import reference from "./gpu-node-reference.json" with { type: "json" };
 import { gpuNodeFigure, gpuNodeScene } from "../../src/figures/gpu-node.js";
-import { figures } from "../../src/figures/index.js";
+import { devices } from "../../src/figures/index.js";
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 // Same tagging as kit-fixtures.gen.mjs / gpu-node-reference.gen.mjs.
@@ -24,7 +24,7 @@ const built = gpuNodeFigure.build({ pose: "open" });
 
 describe("gpu-node figure vs the original build", () => {
   it("is registered", () => {
-    expect(figures.get("gpu-node")).toBe(gpuNodeFigure);
+    expect(devices.get("gpu-node")).toBe(gpuNodeFigure);
     expect(gpuNodeFigure.poses).toEqual(["open"]);
   });
 

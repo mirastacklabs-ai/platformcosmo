@@ -1,15 +1,15 @@
 /**
- * Device figure contract (schema 1.4.0). A pack registers `FigureDef`s; core validates the
+ * Device figure contract (schema 1.4.0). A pack registers `DeviceFigureDef`s; core validates the
  * spec's `device`, calls `build`, and frames the result as one themed SVG card (figure/render.ts).
  */
 
 /** One depth-sorted solid or cable, back to front. */
-export interface FigureItem {
+export interface DeviceFigureItem {
   readonly name: string;
   readonly svg: string;
 }
 
-export interface FigureBuild {
+export interface DeviceFigureBuild {
   /** SVG user units. */
   readonly width: number;
   readonly height: number;
@@ -22,23 +22,23 @@ export interface FigureBuild {
   readonly readout: string;
   /** SVG drawn behind the items (bench, halo); may be "". */
   readonly back: string;
-  readonly items: readonly FigureItem[];
+  readonly items: readonly DeviceFigureItem[];
   /** Figure-specific CSS (no `<style>` tag). */
   readonly css: string;
 }
 
-export interface FigureContext {
+export interface DeviceFigureContext {
   readonly pose: string;
 }
 
-export interface FigureDef {
+export interface DeviceFigureDef {
   readonly type: string;
   /** First is the default. */
   readonly poses: readonly string[];
-  build(ctx: FigureContext): FigureBuild;
+  build(ctx: DeviceFigureContext): DeviceFigureBuild;
 }
 
-export interface FigureRegistry {
-  get(type: string): FigureDef | undefined;
+export interface DeviceFigureRegistry {
+  get(type: string): DeviceFigureDef | undefined;
   types(): readonly string[];
 }
