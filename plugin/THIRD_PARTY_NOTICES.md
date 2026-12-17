@@ -4890,7 +4890,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ~~~~
 
-# Bundled icon packs and fonts
+# Bundled third-party code, icon packs and fonts
 
 ## PlatformCosmo original glyphs (icon pack `cosmo`)
 
