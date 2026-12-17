@@ -1,4 +1,4 @@
-// Ported from the anatomy skill kit (audit.mjs), MIT License, Copyright (c) 2026 Ryan. See LICENSES/anatomy.txt.
+/*! Ported from the anatomy skill kit (audit.mjs), MIT License, Copyright (c) 2026 Ryan. See LICENSES/anatomy.txt. */
 import type { Any } from "./types.js";
 import { cameraOf, roundedPlan } from "./iso-kit.js";
 import {

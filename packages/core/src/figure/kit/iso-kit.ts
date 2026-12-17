@@ -1,4 +1,4 @@
-// Ported from the anatomy skill kit (iso-kit.mjs), MIT License, Copyright (c) 2026 Ryan. See LICENSES/anatomy.txt.
+/*! Ported from the anatomy skill kit (iso-kit.mjs), MIT License, Copyright (c) 2026 Ryan. See LICENSES/anatomy.txt. */
 export type Flat = [number, number];
 export type Point3 = [number, number, number];
 export type Plane = [number, number];

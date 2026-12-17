@@ -1,10 +1,10 @@
-// Ported from a figure built with the anatomy skill kit (MIT, Copyright (c) 2026 Ryan). See LICENSES/anatomy.txt.
+/*! Ported from a figure built with the anatomy skill kit (MIT, Copyright (c) 2026 Ryan). See LICENSES/anatomy.txt. */
 // A 4U 8-GPU AI server node, lid off and near side panel cut away.
 // World units: 1 unit = 2.5 mm. x across the chassis (0 = far wall), y front-to-back
 // (0 = rear panel, 340 = front face), z up.
 /* eslint-disable @typescript-eslint/ban-ts-comment, @typescript-eslint/no-explicit-any */
 // @ts-nocheck -- ported verbatim from untyped JavaScript; geometry and markup are pinned by test/figures/gpu-node.test.ts
-import type { FigureBuild, FigureDef } from "@platformcosmo/core";
+import type { DeviceFigureBuild, DeviceFigureDef } from "@platformcosmo/core";
 import { anatomyKit } from "@platformcosmo/core/internal";
 
 type Any = any;
@@ -1312,10 +1312,10 @@ const CSS = `.gn-dark{fill:var(--anatomy-shade-0);stroke:none}`;
 /** The recorded scene and projection, for the audit test. */
 export const gpuNodeScene = () => ({ ...buildNode(), P });
 
-export const gpuNodeFigure: FigureDef = {
+export const gpuNodeFigure: DeviceFigureDef = {
   type: "gpu-node",
   poses: ["open"],
-  build(): FigureBuild {
+  build(): DeviceFigureBuild {
     const { R, back, READOUT } = buildNode();
     return {
       width: W,

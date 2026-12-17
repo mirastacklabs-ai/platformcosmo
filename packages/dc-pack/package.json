@@ -42,7 +42,7 @@
     "provenance": true
   },
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && mkdir -p dist/LICENSES && cp ../../LICENSES/anatomy.txt dist/LICENSES/",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {

@@ -11,5 +11,5 @@ Bundled icon sets (notices in LICENSES/): PlatformCosmo base glyphs (Apache-2.0)
 Lucide (ISC, plus MIT for Feather-derived icons), Kubernetes icons (Apache-2.0),
 and the subset of Simple Icons whose per-icon license is CC0-1.0 or a verified Apache-2.0 (no MIT).
 Bundled fonts (Latin subsets, SIL OFL 1.1, texts in LICENSES/): Oswald and JetBrains Mono.
-Bundled third-party code (MIT, text in LICENSES/anatomy.txt): the anatomy skill figure kit, ported to packages/core/src/figure/kit.
+Bundled third-party code (MIT, text in LICENSES/anatomy.txt): the anatomy skill figure kit, ported to packages/core/src/figure/kit, and the GPU node figure built with it, in packages/dc-pack/src/figures.
 Brand and Kubernetes marks are trademarks of their respective owners.

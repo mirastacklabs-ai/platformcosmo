@@ -1,4 +1,4 @@
-// Ported from the anatomy skill kit (iso-kit.mjs, constant ISO_CSS), MIT License, Copyright (c) 2026 Ryan. See LICENSES/anatomy.txt.
+/*! Ported from the anatomy skill kit (iso-kit.mjs, constant ISO_CSS), MIT License, Copyright (c) 2026 Ryan. See LICENSES/anatomy.txt. */
 // The SVG-relevant rules, verbatim. Dropped: the `.iso` / `.iso[data-theme="light"]` variable blocks
 // (core supplies the --anatomy-* variables from the theme, see theme.ts) and the HTML-only rules
 // (.iso-figure, .iso-plate*, .iso-legend, .iso-keys, .iso-key, .iso-swatch*, and the max-width media

@@ -1,4 +1,4 @@
-// Ported from the anatomy skill kit (tube.mjs), MIT License, Copyright (c) 2026 Ryan. See LICENSES/anatomy.txt.
+/*! Ported from the anatomy skill kit (tube.mjs), MIT License, Copyright (c) 2026 Ryan. See LICENSES/anatomy.txt. */
 import type { Any } from "./types.js";
 import { iso, pathOf } from "./iso-kit.js";
 import * as G from "./lathe.js";
